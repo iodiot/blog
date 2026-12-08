@@ -75,6 +75,9 @@ section.list{padding:16px 0 64px}
 .foot{max-width:1120px;margin:0 auto;padding:32px clamp(20px,5vw,40px) 48px;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
 .foot a{color:var(--muted)}
 @media (max-width:640px){.post-item{grid-template-columns:1fr;gap:4px}.prose{font-size:16px}}
+/* On phones the header scrolls away with the page. In-app browsers such as Telegram's draw the page
+   under their own bar, and a sticky header hung below it with the text showing above. */
+@media (max-width:640px){html{scroll-padding-top:20px}.nav{position:static}}
 pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}/*!
   Theme: GitHub Dark
   Description: Dark theme as seen on github.com
