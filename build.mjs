@@ -72,8 +72,20 @@ for (const f of fs.readdirSync(path.join(ROOT, 'posts/ru')).filter(f => f.endsWi
     en: { title: en.meta.title, tags: en.meta.tags || [], body: en.body },
   });
 }
+// Newer posts are written in English: no Russian original and no LiveJournal entry.
+const translated = new Set(posts.map(p => p.slug));
+for (const f of fs.readdirSync(path.join(ROOT, 'posts/en')).filter(f => f.endsWith('.md'))) {
+  const slug = f.replace(/\.md$/, '');
+  if (translated.has(slug)) continue;
+  const en = parse(path.join(ROOT, 'posts/en', f));
+  posts.push({
+    slug, date: en.meta.date, topic: en.meta.topic, isNew: true, desc: en.meta.description, image: en.meta.image, script: en.meta.script,
+    en: { title: en.meta.title, tags: en.meta.tags || [], body: en.body },
+  });
+}
 posts.sort((a, b) => b.date.localeCompare(a.date));
-const ljToSlug = Object.fromEntries(posts.map(p => [p.lj.match(/(\d+)\.html/)[1], p.slug]));
+const old = posts.filter(p => !p.isNew);
+const ljToSlug = Object.fromEntries(old.map(p => [p.lj.match(/(\d+)\.html/)[1], p.slug]));
 
 function fixLinks(body, lang) {
   body = body.replace(/\]\(\.\.\/\.\.\/images\//g, `](${BASE}images/`);
@@ -91,7 +103,7 @@ function fmtDate(iso, lang) {
 const TOPIC = { en: { programming: 'programming', mathematics: 'mathematics', physics: 'physics & space' },
                 ru: { programming: 'программирование', mathematics: 'математика', physics: 'физика и космос' } };
 
-function layout({ lang, title, desc, body, canonical, alt }) {
+function layout({ lang, title, desc, body, canonical, alt, image, script, isNew }) {
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -101,9 +113,17 @@ function layout({ lang, title, desc, body, canonical, alt }) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${canonical}">
 ${alt ? `<link rel="alternate" hreflang="${alt.lang}" href="${SITE}${alt.href}">` : ''}
+${image ? `<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${SITE}${canonical}">
+<meta property="og:image" content="${SITE}${BASE}${image}">
+<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' text-anchor='middle' fill='%237cf5d4'%3Eio%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="${BASE}assets/katex/katex.min.css">
 <link rel="stylesheet" href="${BASE}assets/style.css">
+${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css">
+<script src="${BASE}assets/${script}" defer></script>` : ''}
 </head>
 <body>
 <div class="bg"></div>
@@ -111,14 +131,14 @@ ${alt ? `<link rel="alternate" hreflang="${alt.lang}" href="${SITE}${alt.href}">
   <a class="brand" href="/">Mike Smahin</a>
   <nav>
     <a href="${BASE}">Blog</a>
-    <a href="${BASE}ru/">По-русски</a>
+    ${isNew ? '' : `<a href="${BASE}ru/">По-русски</a>`}
     <a href="/#writing">Portfolio</a>
   </nav>
 </header>
 <main>
 ${body}
 </main>
-<footer class="foot"><p>© Mike Smahin · Originally published on <a href="https://iodiot.livejournal.com/" target="_blank" rel="noopener">iodiot.livejournal.com</a> (2007–2012) · <a href="https://github.com/iodiot/blog" target="_blank" rel="noopener">source</a></p></footer>
+<footer class="foot"><p>© Mike Smahin · ${isNew ? '' : 'Originally published on <a href="https://iodiot.livejournal.com/" target="_blank" rel="noopener">iodiot.livejournal.com</a> (2007–2012) · '}<a href="https://github.com/iodiot/blog" target="_blank" rel="noopener">source</a></p></footer>
 </body>
 </html>
 `;
@@ -131,7 +151,8 @@ function chips(p, lang) {
 
 function indexPage(lang) {
   const other = lang === 'en' ? 'ru' : 'en';
-  const list = posts.map(p => `
+  const shown = lang === 'en' ? posts : old;
+  const list = shown.map(p => `
   <li class="post-item">
     <time datetime="${p.date.slice(0, 10)}">${fmtDate(p.date, lang)}</time>
     <div>
@@ -139,53 +160,71 @@ function indexPage(lang) {
       ${chips(p, lang)}
     </div>
   </li>`).join('');
-  const counts = ['programming', 'mathematics', 'physics'].map(t => `${posts.filter(p => p.topic === t).length} ${TOPIC[lang][t]}`).join(' · ');
+  const counts = ['programming', 'mathematics', 'physics'].map(t => `${shown.filter(p => p.topic === t).length} ${TOPIC[lang][t]}`).join(' · ');
   const intro = lang === 'en'
-    ? `<p class="eyebrow">Blog · 2007–2012</p><h1>Notes on math, physics &amp; programming</h1>
-       <p class="lead">${posts.length} posts I wrote in Russian on my old LiveJournal, translated into English. Every post links to its Russian original and to the LiveJournal entry.</p>
+    ? `<p class="eyebrow">Blog</p><h1>Notes on math, physics &amp; programming</h1>
+       <p class="lead">New posts, and ${old.length} older ones I wrote in Russian on my LiveJournal in 2007–2012, translated into English. Each of those links to its Russian original and to the LiveJournal entry.</p>
        <p class="meta-line">${counts} · <a href="${BASE}ru/">Читать по-русски</a></p>
        <p class="meta-line">New: <a href="${TUTORIAL}">Three.js from Scratch</a>, my tutorial series on 3D for the web →</p>`
     : `<p class="eyebrow">Блог · 2007–2012</p><h1>Заметки о математике, физике и программировании</h1>
-       <p class="lead">${posts.length} записей из моего старого ЖЖ — оригиналы с картинками и разметкой. У каждой есть английский перевод и ссылка на исходную запись.</p>
+       <p class="lead">${old.length} записей из моего старого ЖЖ — оригиналы с картинками и разметкой. У каждой есть английский перевод и ссылка на исходную запись.</p>
        <p class="meta-line">${counts} · <a href="${BASE}">Read in English</a></p>
        <p class="meta-line">Новое: <a href="${TUTORIAL}">Three.js from Scratch</a>, серия туториалов по 3D в браузере (на английском) →</p>`;
   return layout({
     lang, title: lang === 'en' ? 'Blog — Mike Smahin' : 'Блог — Mike Smahin',
-    desc: lang === 'en' ? 'Old blog posts about mathematics, physics and programming, translated from Russian.' : 'Старые записи о математике, физике и программировании.',
+    desc: lang === 'en' ? 'Posts about programming, mathematics and physics.' : 'Старые записи о математике, физике и программировании.',
     canonical: `${BASE}${lang === 'ru' ? 'ru/' : ''}`, alt: { lang: other, href: `${BASE}${other === 'ru' ? 'ru/' : ''}` },
     body: `<section class="hero">${intro}</section><section class="list"><ul class="posts">${list}</ul></section>`,
   });
 }
 
+// A line such as {{figure:name}} in a new post is replaced by figures/<slug>/name.html.
+function withFigures(html, p) {
+  return html.replace(/<p>\{\{figure:([\w-]+)\}\}<\/p>/g, (_, name) => fs.readFileSync(path.join(ROOT, 'figures', p.slug, `${name}.html`), 'utf8').trim());
+}
+
+// Gives a new post's headings anchors, and lists them where the post says {{contents}}.
+function withContents(html) {
+  const items = [];
+  html = html.replace(/<h2>(.*?)<\/h2>/g, (_, text) => {
+    const id = text.replace(/<[^>]+>|&\w+;/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    items.push(`<li><a href="#${id}">${text}</a></li>`);
+    return `<h2 id="${id}">${text}</h2>`;
+  });
+  return html.replace('<p>{{contents}}</p>', `<nav class="contents" aria-label="Contents"><ul>${items.join('')}</ul></nav>`);
+}
+
 function postPage(p, lang) {
   const t = p[lang];
-  const html = md.render(fixLinks(t.body, lang));
+  let html = md.render(fixLinks(t.body, lang));
+  if (p.isNew) html = withFigures(withContents(html), p);
   const other = lang === 'en' ? 'ru' : 'en';
   const otherHref = `${BASE}${other === 'ru' ? 'ru/' : ''}${p.slug}/`;
-  const links = lang === 'en'
+  const links = p.isNew ? '' : lang === 'en'
     ? `<a class="btn" href="${otherHref}">Original (RU)</a><a class="btn" href="${p.lj}" target="_blank" rel="noopener">LiveJournal ↗</a>`
     : `<a class="btn" href="${otherHref}">English version</a><a class="btn" href="${p.lj}" target="_blank" rel="noopener">Запись в ЖЖ ↗</a>`;
-  const note = lang === 'en'
+  const note = lang === 'en' && !p.isNew
     ? `<p class="note">Translated from Russian. Originally published on ${fmtDate(p.date, 'en')} as “${esc(p.ru.title)}”.</p>` : '';
-  const idx = posts.indexOf(p);
-  const newer = posts[idx - 1], older = posts[idx + 1];
+  const shown = lang === 'en' ? posts : old;
+  const idx = shown.indexOf(p);
+  const newer = shown[idx - 1], older = shown[idx + 1];
   const pre = lang === 'ru' ? 'ru/' : '';
   const pager = `<nav class="pager">${older ? `<a href="${BASE}${pre}${older.slug}/">← ${esc(older[lang].title)}</a>` : '<span></span>'}${newer ? `<a href="${BASE}${pre}${newer.slug}/">${esc(newer[lang].title)} →</a>` : '<span></span>'}</nav>`;
   const plain = t.body.replace(/[#*_>`\[\]()!$\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   return layout({
-    lang, title: `${t.title} — Mike Smahin`, desc: plain, canonical: `${BASE}${pre}${p.slug}/`,
-    alt: { lang: other, href: otherHref },
+    lang, title: `${t.title} — Mike Smahin`, desc: p.desc || plain, canonical: `${BASE}${pre}${p.slug}/`,
+    alt: p.isNew ? null : { lang: other, href: otherHref }, image: p.image, script: p.script, isNew: p.isNew,
     body: `<article class="post">
   <header class="post-head">
     <p class="eyebrow"><a href="${BASE}${pre}">${lang === 'en' ? '← All posts' : '← Все записи'}</a></p>
     <h1>${esc(t.title)}</h1>
     <p class="meta-line"><time datetime="${p.date.slice(0, 10)}">${fmtDate(p.date, lang)}</time></p>
     ${chips(p, lang)}
-    <div class="links">${links}</div>
+    ${links ? `<div class="links">${links}</div>` : ''}
     ${note}
   </header>
   <div class="prose">${html}</div>
-  <div class="links end">${links}</div>
+  ${links ? `<div class="links end">${links}</div>` : ''}
   ${pager}
 </article>`,
   });
@@ -197,9 +236,10 @@ function write(rel, content) {
 fs.rmSync(OUT, { recursive: true, force: true });
 write('index.html', indexPage('en'));
 write('ru/index.html', indexPage('ru'));
-for (const p of posts) { write(`${p.slug}/index.html`, postPage(p, 'en')); write(`ru/${p.slug}/index.html`, postPage(p, 'ru')); }
+for (const p of posts) { write(`${p.slug}/index.html`, postPage(p, 'en')); if (!p.isNew) write(`ru/${p.slug}/index.html`, postPage(p, 'ru')); }
 fs.cpSync(path.join(ROOT, 'images'), path.join(OUT, 'images'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'site/style.css'), path.join(OUT, 'assets/style.css'));
+for (const f of ['figures.css', 'figures.js']) fs.cpSync(path.join(ROOT, 'site', f), path.join(OUT, 'assets', f));
 const kd = path.join(ROOT, 'node_modules/katex/dist');
 fs.mkdirSync(path.join(OUT, 'assets/katex'), { recursive: true });
 fs.cpSync(path.join(kd, 'katex.min.css'), path.join(OUT, 'assets/katex/katex.min.css'));
@@ -223,4 +263,4 @@ for (const [from, to] of Object.entries(REDIRECTS)) {
 `);
 }
 write('404.html', layout({ lang: 'en', title: 'Not found', desc: '', canonical: BASE, body: `<section class="hero"><h1>404</h1><p class="lead"><a href="${BASE}">Back to the blog</a></p></section>` }));
-console.log(`built ${posts.length} posts × 2 languages -> dist/`);
+console.log(`built ${old.length} posts × 2 languages and ${posts.length - old.length} in English -> dist/`);

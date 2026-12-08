@@ -10,9 +10,10 @@ Posts I wrote in Russian on my LiveJournal ([iodiot.livejournal.com](https://iod
 
 ```
 posts/ru/<slug>.md   original post (Markdown, front matter keeps date, tags, LiveJournal URL)
-posts/en/<slug>.md   English translation
+posts/en/<slug>.md   English translation, or a newer post written in English
 images/              all images, downloaded from the original posts
-site/style.css       styles
+site/                styles, and figures.css and figures.js for charts in newer posts
+figures/<slug>/      a newer post's figures: make.mjs holds the numbers and writes the HTML
 build.mjs            static site builder (markdown-it + KaTeX + highlight.js)
 ```
 
@@ -20,7 +21,13 @@ Build: `npm install && npm run build` writes the site to `dist/`, which is publi
 
 Formulas that were images in the originals are typeset with KaTeX. Where an original image is no longer online, the post keeps a note with its old URL.
 
-## Posts (34)
+## New posts
+
+| Date | Post | Topic |
+|---|---|---|
+| 2026-12-08 | [31 Tools and 8K of Context: Getting the Most out of Apple's On-Device Model](https://iodiot.github.io/blog/apple-on-device-model/) | programming |
+
+## Posts from LiveJournal (34)
 
 | Date | English | Original (RU) | Topic | Source |
 |---|---|---|---|---|
