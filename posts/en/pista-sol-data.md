@@ -1,0 +1,222 @@
+---
+title: "3,000 Padel Courts and Their Shadows: The Data Behind Pista Sol"
+date: 2026-12-12T12:00:00+01:00
+lang: en
+slug: pista-sol-data
+topic: programming
+tags: [Python, Swift, OpenStreetMap, aerial imagery, CloudKit]
+description: "How a free iPhone app finds padel courts in five cities, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
+image: images/pista-sol-cover.jpg
+script: figures.js
+---
+
+In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. [Pista Sol](https://iodiot.github.io/pistasol/) is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.
+
+The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.
+
+![Club Padel Artós in Barcelona at 19:15: half the courts are already in the shade, and the player at end B has the sun in the eyes](../../images/pista-sol-court.jpg)
+
+> **About the numbers.** Today the app covers Barcelona, Madrid, València, Porto and Marbella: 3,047 courts in 1,106 places. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
+
+{{contents}}
+
+## The plan: a pack per city
+
+The app works offline. Each city is a **pack**: a SQLite file with courts, clubs, buildings, trees and transit stops, plus a vector map in [PMTiles](https://docs.protomaps.com/pmtiles/). A Python pipeline, `padelpack`, builds it on a Mac:
+
+{{figure:pipeline}}
+
+All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Barcelona's pack is 20 MB with a 42 MB map; Madrid's, with 127,000 buildings, is 69 MB.
+
+## Step 1: courts from OpenStreetMap
+
+[OpenStreetMap](https://www.openstreetmap.org/) tags padel courts as `sport=padel`. A court drawn as a shape is fitted with its minimum rotated rectangle, which gives its length, width and the direction of its long side:
+
+```python
+def fit_court(polygon_m: Polygon) -> CourtFit:
+    rectangle = polygon_m.minimum_rotated_rectangle
+    corners = list(rectangle.exterior.coords)[:4]
+    sides = [(corners[i], corners[(i + 1) % 4]) for i in range(4)]
+    lengths = [math.dist(a, b) for a, b in sides]
+    long_index = max(range(4), key=lambda i: lengths[i])
+    (x1, y1), (x2, y2) = sides[long_index]
+    bearing = math.degrees(math.atan2(x2 - x1, y2 - y1)) % 180.0
+    ...
+```
+
+A shape of 16–25 × 8–13 m is a real court. The rest is where it gets interesting. People often draw a row of six courts as one long rectangle, so a shape whose size divides into cells of 18–24 × 9–13.5 m is cut into that many courts. A court drawn as a point has no direction, so it takes the direction of the nearest known court within 200 m: courts of one club are almost always parallel.
+
+Then courts become clubs. Courts inside a mapped sports centre form that club; the rest are grouped when they stand within 60 m of each other. Names come from the sports centre, a court's own name, or the nearest named padel place. Other names people use, like `alt_name` or `old_name`, become aliases for search, so "CN Montjuïc" finds Club Natació Montjuïc.
+
+One bug from this step is worth telling. UTM's north is not true north: the grid is tilted, and the further a city is from the middle of its zone, the more. Barcelona sits near the middle of zone 31 and nothing looked wrong. Madrid sits far to its west, where the two norths are 4.35° apart, and every court there was turned by that much. The fix is two lines, applied when a pack is written:
+
+```python
+def _north_on_grid(at: Point) -> float:
+    """The grid bearing of true north at a place (lon, lat)."""
+    a, b = to_metric(at), to_metric(Point(at.x, at.y + 1e-4))
+    return math.degrees(math.atan2(b.x - a.x, b.y - a.y))
+
+def true_bearing(grid_deg: float, at: Point) -> float:
+    return (grid_deg - _north_on_grid(at)) % 180.0
+```
+
+## Step 2: what the map lacks, found from the air
+
+OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC, the Valencian ICV, and Portugal's DGT for Porto. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
+
+The first attempt was to look only where courts were likely: every mapped sports place, pitch and school, about 2,000 tiles for Barcelona. Simple colour and shape detection on those tiles missed most courts, many of which stand under pale translucent roofs. So the tiles became review sheets, with the known courts outlined in red, and every missing court was placed by hand with a small tool that draws a 10 m grid over the photo and prints the coordinates of a court drawn on it. Barcelona went from 368 courts to 573 this way.
+
+Then I wanted to look everywhere, not only at sports places. That is too much ground to look at by hand, but by then there were hundreds of verified courts on hundreds of photo tiles: a training set. A small U-Net, four levels deep, learns to light up the pixels of a court:
+
+```python
+# 512 × 512 tiles at 0.6 m a pixel; courts under a roof are masked out of the loss
+logits = net(image)[:, 0]
+p = torch.sigmoid(logits)
+bce = F.binary_cross_entropy_with_logits(logits, court, reduction="none", pos_weight=torch.tensor(2.0))
+dice = 1 - (2 * (p * court * keep).sum() + 1) / (((p + court) * keep).sum() + 1)
+loss = (bce * keep).mean() + 0.5 * dice
+```
+
+It trains on a laptop's GPU and finds 97% of the Barcelona courts it never saw. Run over all of Barcelona's built-up land, it found 19 more courts away from any mapped sports place. It also finds every private court in every residential block, and those stay out: the app shows courts in private complexes only when they are already mapped, and marks them "Private".
+
+The detector only proposes. Every find is looked at on the photo before it goes in, and so is every shape that turns out not to be padel: tennis courts painted blue, pickleball courts tagged as padel.
+
+Photos also age. Catalonia's 2026 photo is provisional and shifted by one to five metres, so courts are placed on the 2025 one, and the 2026 one only says what exists now. The two years side by side show why that matters:
+
+![The same ground in Cerdanyola del Vallès in 2025 and 2026: a building site becomes a new padel club with a hall and six open-air courts](../../images/pista-sol-2025-2026.jpg)
+
+That photo is also a good example of what a photo cannot tell you. OpenStreetMap had one outline here, named after the older club. The new courts on the right belong to a different club that opened next door, and only its own website says so:
+
+![The ground split into two clubs: Magna Padel's hall and open-air courts in orange, Santcu Padel's seven older courts in pink](../../images/pista-sol-two-clubs.jpg)
+
+Indoor clubs need no photo at all, only a position. A hall with nine courts becomes one point on the map with `courts_total: 9`. Its address comes from the club's site, and the coordinates from Spain's cadastre, which turns a street and a number into a building.
+
+## Step 3: what each club has
+
+Opening hours, the phone number, a café, changing rooms, racket rental: all of it comes from each club's own website, one club at a time. A club with no website of its own gets its single page on Playtomic, the booking platform. Directories, aggregators and search snippets are never used: they copy each other, and a wrong opening time is worse than none.
+
+Everything checked by hand lives in one file per city, `overrides.json`, which wins over the raw data:
+
+```json
+"way/1090710626": {
+  "name": "Magna Padel",
+  "website": "https://www.magna.es/",
+  "address": "Carretera de Cerdanyola a Sant Cugat, km 4,6",
+  "courts_total": 17,
+  "courts_under_roof": 9,
+  "parking_on_site": true
+}
+```
+
+An unknown field stops the build, so a typo never passes silently. Opening hours use OpenStreetMap's syntax, and before a pack goes out every value is run through the app's own parser.
+
+## Step 4: heights for every building
+
+A shadow is only as good as the height of what casts it. The pipeline tries, in order:
+
+```python
+# OSM height → OSM levels → cadastre building parts → 12 m
+height = parse_metres(tags.get("height"))
+if height is not None:
+    return height, "osm_height"
+levels = parse_levels(tags.get("building:levels"))
+if levels is not None:
+    roof = parse_levels(tags.get("roof:levels")) or 0.0
+    return (levels + roof * 0.5) * 3.2, "osm_levels"
+```
+
+In Spain the third source is the best one. The [Catastro](https://www.catastro.hacienda.gob.es/) publishes every building as parts, each with its number of floors. That matters more than it sounds. A Barcelona block mapped as one outline is really tall wings around a low courtyard, and the courtyard is exactly where many courts are. With one height for the whole block, a court in a courtyard was in the shade all day. So an outline with no height is replaced by the cadastre's parts inside it, merged by floor count. My own court was the test: the app said sun, I was standing in the shade.
+
+Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from each city's open tree inventory. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
+
+## Step 5: shadows on the phone
+
+The phone does the rest, for any date and hour. The sun's position comes from the [NOAA algorithm](https://gml.noaa.gov/grad/solcalc/calcdetails.html), and a building is a prism: its shadow is the footprint plus every wall swept along the shadow vector.
+
+```swift
+public func shadowVector(heightM: Double, sun: SunPosition) -> LocalPoint? {
+    guard sun.isUp, heightM > 0 else { return nil }
+    let length = min(heightM / tan(sun.altitudeDeg * .pi / 180), maxShadowLengthM)
+    let direction = (sun.azimuthDeg + 180) * .pi / 180
+    return LocalPoint(x: sin(direction) * length, y: cos(direction) * length)
+}
+
+public func exactShadowPolygons(footprint: [LocalPoint], heightM: Double, sun: SunPosition) -> [[LocalPoint]] {
+    guard footprint.count >= 3, let v = shadowVector(heightM: heightM, sun: sun) else { return [] }
+    var pieces: [[LocalPoint]] = [footprint]
+    for i in footprint.indices {
+        let a = footprint[i], b = footprint[(i + 1) % footprint.count]
+        pieces.append([a, b, b + v, a + v])
+    }
+    return pieces
+}
+```
+
+A convex hull of the footprint and its moved copy would be simpler, but it fills courtyards and the insides of L-shaped buildings, the very places this app cares about. A tree is a ball on a trunk: its shadow is an ellipse stretched by 1 / sin(altitude), joined to the tree by a narrow neck so that it never floats away at sunset. A court on a roof only sees the shadows of what rises above that roof.
+
+The court is sampled on a grid, and the share in shade gives its colour on the map. The same samples, split into halves, say which end's player faces a low sun.
+
+## Step 6: shipping data without an app update
+
+Packs live as assets of a GitHub release, listed in `cities.json` with the size and SHA-256 of every file. At launch the app reads the list and quietly updates any city on the phone whose pack has changed. A data fix reaches everyone without a new app version.
+
+The first version replaced files in place, and that broke in a way I didn't expect: for about two minutes GitHub's CDN served the new list with the old files, the hash check failed, and the app offered to download the city again. Now a changed file goes up under a new name, taken from its hash, and the files of the previous list stay until the next one:
+
+```python
+def asset_name(city: str, file: str, sha256: str) -> str:
+    stem, ext = file.rsplit(".", 1)
+    return f"{city}-{stem}-{sha256[:12]}.{ext}"   # barcelona-pack-c896d66b8e7f.sqlite
+```
+
+A list and its files can no longer disagree, whichever copy a CDN serves.
+
+## Step 7: corrections from the people who play there
+
+However careful the pipeline is, the people who play at a club know it better. Every court card has a wrench button:
+
+![The correction form: the court's number, direction, roof, lights and access, and what the club has](../../images/pista-sol-fix.jpg)
+
+The form starts as what the app knows, and only what the person changes counts. They can move a court, turn it, say it is under a roof, that the club has showers, or that there is no court there at all.
+
+The first version sent all this by email: the app prepared a message with a block of JSON at the end, and the person had to press Send in their mail app. It worked, but it asked a lot of someone who just wanted to say "this court has lights", and it showed me their address. Since version 1.0.3 a correction is one tap, and it goes to iCloud:
+
+{{figure:fixes}}
+
+The app writes one record to its container's public database:
+
+```swift
+let record = CKRecord(recordType: "Fix", recordID: CKRecord.ID(recordName: id))
+record["report"] = report     // the JSON: what changed, and what the app knew before
+record["summary"] = summary
+record["city"] = city
+record["court"] = court
+try await CKContainer(identifier: "iCloud.io.github.iodiot.pistasol")
+    .publicCloudDatabase.save(record)
+```
+
+The record's id stays the same when it is sent again, so a retry on a bad connection never makes two corrections. The public database is the interesting part. By default anyone can read what is in it, which is wrong for this. The schema takes that away:
+
+```text
+RECORD TYPE Fix (
+    city    STRING QUERYABLE,
+    court   STRING,
+    report  STRING,
+    summary STRING,
+    GRANT WRITE TO "_creator",
+    GRANT CREATE TO "_icloud"
+);
+```
+
+Anyone signed in to iCloud may create a record and change their own, nobody else may read them, and the developer reads them in the CloudKit Console. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.
+
+On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Spain or Portugal), and prints what would change in the overrides. Only `--write` writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.
+
+## What I'd tell myself at the start
+
+- **Open data is enough, but it needs a second look.** OpenStreetMap, the cadastre, city inventories and official photos cover almost everything. What they lack is mostly what changed last year.
+- **Keep the hand-checked layer separate.** One `overrides.json` per city survives every rebuild and every new OSM extract, and an unknown field stops the build instead of hiding a typo.
+- **Measure your projection.** Barcelona hid a four-degree error that only Madrid showed.
+- **Name files by their content.** It made a CDN's two stale minutes harmless.
+- **Let users fix the data, but read it first.** A one-tap form gets corrections that an email never would, and a check on the Mac keeps one person's mistake off everyone's map.
+
+Pista Sol is [free on the App Store](https://apps.apple.com/app/id6845448587), and the pipeline is on [GitHub](https://github.com/iodiot/pistasol).
