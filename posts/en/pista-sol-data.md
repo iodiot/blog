@@ -174,9 +174,9 @@ A list and its files can no longer disagree, whichever copy a CDN serves.
 
 However careful the pipeline is, the people who play at a club know it better. Every court card has a wrench button:
 
-![The correction form: the court's number, direction, roof, lights and access, and what the club has](../../images/pista-sol-fix.jpg)
+![The correction form: a map of the club's courts at the top, then the picked court's number, direction, roof, lights and access, and what the club has](../../images/pista-sol-fix.jpg)
 
-The form starts as what the app knows, and only what the person changes counts. They can move a court, turn it, say it is under a roof, that the club has showers, or that there is no court there at all.
+The form starts as what the app knows, and only what the person changes counts. They can move a court, turn it, say it is under a roof, that the club has showers, or that there is no court there at all, and go through all the club's courts on the map before sending.
 
 The first version sent all this by email: the app prepared a message with a block of JSON at the end, and the person had to press Send in their mail app. It worked, but it asked a lot of someone who just wanted to say "this court has lights", and it showed me their address. Since version 1.0.3 a correction is one tap, and it goes to iCloud:
 
