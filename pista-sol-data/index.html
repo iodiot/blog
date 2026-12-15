@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3,000 Padel Courts and Their Shadows: The Data Behind Pista Sol — Mike Smahin</title>
-<meta name="description" content="How a free iPhone app finds padel courts in five cities, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code.">
+<title>8,000 Padel Courts and Their Shadows: The Data Behind Pista Sol — Mike Smahin</title>
+<meta name="description" content="How a free iPhone app finds padel courts in thirteen cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code.">
 <link rel="canonical" href="https://iodiot.github.io/blog/pista-sol-data/">
 
 <meta property="og:type" content="article">
-<meta property="og:title" content="3,000 Padel Courts and Their Shadows: The Data Behind Pista Sol — Mike Smahin">
-<meta property="og:description" content="How a free iPhone app finds padel courts in five cities, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code.">
+<meta property="og:title" content="8,000 Padel Courts and Their Shadows: The Data Behind Pista Sol — Mike Smahin">
+<meta property="og:description" content="How a free iPhone app finds padel courts in thirteen cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code.">
 <meta property="og:url" content="https://iodiot.github.io/blog/pista-sol-data/">
 <meta property="og:image" content="https://iodiot.github.io/blog/images/pista-sol-cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,7 +33,7 @@
 <article class="post">
   <header class="post-head">
     <p class="eyebrow"><a href="/blog/">← All posts</a></p>
-    <h1>3,000 Padel Courts and Their Shadows: The Data Behind Pista Sol</h1>
+    <h1>8,000 Padel Courts and Their Shadows: The Data Behind Pista Sol</h1>
     <p class="meta-line"><time datetime="2026-12-12">Dec 12, 2026</time></p>
     <ul class="tags"><li class="topic">programming</li><li>Python</li><li>Swift</li><li>OpenStreetMap</li><li>aerial imagery</li></ul>
     
@@ -41,15 +41,15 @@
   </header>
   <div class="prose"><p>In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. <a href="https://iodiot.github.io/pistasol/">Pista Sol</a> is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.</p>
 <p>The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.</p>
-<p><img src="/blog/images/pista-sol-court.jpg" alt="Club Padel Artós in Barcelona at 19:15: half the courts are already in the shade, and the player at end B has the sun in the eyes" loading="lazy"></p>
+<p><img src="/blog/images/pista-sol-court.jpg" alt="Club Padel Artós in Barcelona on a December morning at 11:35: court 1 is partly in the shade, and the player at end A has the sun in the eyes until 12:25" loading="lazy"></p>
 <blockquote>
-<p><strong>About the numbers.</strong> Today the app covers Barcelona, Madrid, València, Porto and Marbella: 3,047 courts in 1,106 places. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.</p>
+<p><strong>About the numbers.</strong> When this post first came out, the app covered five cities and 3,047 courts. Today it covers thirteen cities in Spain, Portugal, Italy and Ukraine: 8,164 courts, 2,238 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.</p>
 </blockquote>
-<nav class="contents" aria-label="Contents"><ul><li><a href="#the-plan-a-pack-per-city">The plan: a pack per city</a></li><li><a href="#step-1-courts-from-openstreetmap">Step 1: courts from OpenStreetMap</a></li><li><a href="#step-2-what-the-map-lacks-found-from-the-air">Step 2: what the map lacks, found from the air</a></li><li><a href="#step-3-what-each-club-has">Step 3: what each club has</a></li><li><a href="#step-4-heights-for-every-building">Step 4: heights for every building</a></li><li><a href="#step-5-shadows-on-the-phone">Step 5: shadows on the phone</a></li><li><a href="#step-6-shipping-data-without-an-app-update">Step 6: shipping data without an app update</a></li><li><a href="#step-7-corrections-from-the-people-who-play-there">Step 7: corrections from the people who play there</a></li><li><a href="#what-i-d-tell-myself-at-the-start">What I'd tell myself at the start</a></li></ul></nav>
+<nav class="contents" aria-label="Contents"><ul><li><a href="#the-plan-a-pack-per-city">The plan: a pack per city</a></li><li><a href="#step-1-courts-from-openstreetmap">Step 1: courts from OpenStreetMap</a></li><li><a href="#step-2-what-the-map-lacks-found-from-the-air">Step 2: what the map lacks, found from the air</a></li><li><a href="#step-3-courts-nobody-can-see">Step 3: courts nobody can see</a></li><li><a href="#step-4-what-each-club-has">Step 4: what each club has</a></li><li><a href="#step-5-heights-for-every-building">Step 5: heights for every building</a></li><li><a href="#step-6-shadows-on-the-phone">Step 6: shadows on the phone</a></li><li><a href="#step-7-shipping-data-without-an-app-update">Step 7: shipping data without an app update</a></li><li><a href="#step-8-corrections-from-the-people-who-play-there">Step 8: corrections from the people who play there</a></li><li><a href="#what-i-d-tell-myself-at-the-start">What I'd tell myself at the start</a></li></ul></nav>
 <h2 id="the-plan-a-pack-per-city">The plan: a pack per city</h2>
-<p>The app works offline. Each city is a <strong>pack</strong>: a SQLite file with courts, clubs, buildings, trees and transit stops, plus a vector map in <a href="https://docs.protomaps.com/pmtiles/" target="_blank" rel="noopener">PMTiles</a>. A Python pipeline, <code>padelpack</code>, builds it on a Mac:</p>
-<figure class="fig " ><p class="fig-title">One city, from raw data to a pack on the phone</p><ol class="flow"><li class="app"><b>Courts</b>From the OpenStreetMap extract: every <code>sport=padel</code> shape is fitted with a rectangle, and blocks are cut into courts.</li><li class="model"><b>Photo</b>Courts the map lacks are found on official aerial photos and placed by hand.</li><li class="app"><b>Clubs</b>Courts are grouped into clubs and named; facts come from each club's own website.</li><li class="app"><b>Heights</b>Buildings within 300 m of a court get a height; trees get a crown.</li><li class="app"><b>Publish</b>A SQLite pack and a map, named by their SHA-256, on a GitHub release.</li></ol><figcaption>Green steps are code that runs on its own; the blue one needs eyes. The phone does the rest: the sun, the shadows, the best time to play.</figcaption></figure>
-<p>All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Barcelona's pack is 20 MB with a 42 MB map; Madrid's, with 127,000 buildings, is 69 MB.</p>
+<p>The app works offline. Each city is a <strong>pack</strong>: SQLite with courts, clubs, buildings and trees, plus a vector map in <a href="https://docs.protomaps.com/pmtiles/" target="_blank" rel="noopener">PMTiles</a>. A Python pipeline, <code>padelpack</code>, builds it on a Mac:</p>
+<figure class="fig " ><p class="fig-title">One city, from raw data to a pack on the phone</p><ol class="flow"><li class="app"><b>Courts</b>From the OpenStreetMap extract: every <code>sport=padel</code> shape is fitted with a rectangle, and blocks are cut into courts.</li><li class="model"><b>Photo</b>Courts the map lacks are found on official aerial photos and placed by hand.</li><li class="app"><b>Halls</b>Courts under a roof are laid out inside it and marked as a guess.</li><li class="app"><b>Clubs</b>Courts are grouped into clubs and named; facts come from each club's own website.</li><li class="app"><b>Heights</b>Buildings within 300 m of a court get a height; trees get a crown.</li><li class="app"><b>Publish</b>Courts, shade and a map, packed small and named by their SHA-256, on a GitHub release.</li></ol><figcaption>Green steps are code that runs on its own; the blue one needs eyes. The phone does the rest: the sun, the shadows, the best time to play.</figcaption></figure>
+<p>All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Madrid, the biggest city, has 2,041 courts and 127,000 buildings around them. On the phone that is about 23 MB in all: the map is 19 MB, the buildings and trees 4 MB, and the courts and clubs 0.2 MB (Step 7 tells how it got that small).</p>
 <h2 id="step-1-courts-from-openstreetmap">Step 1: courts from OpenStreetMap</h2>
 <p><a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> tags padel courts as <code>sport=padel</code>. A court drawn as a shape is fitted with its minimum rotated rectangle, which gives its length, width and the direction of its long side:</p>
 <pre class="hljs"><code class="language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">fit_court</span>(<span class="hljs-params">polygon_m: Polygon</span>) -&gt; CourtFit:
@@ -74,7 +74,7 @@
     <span class="hljs-keyword">return</span> (grid_deg - _north_on_grid(at)) % <span class="hljs-number">180.0</span>
 </code></pre>
 <h2 id="step-2-what-the-map-lacks-found-from-the-air">Step 2: what the map lacks, found from the air</h2>
-<p>OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country (<a href="https://pnoa.ign.es/" target="_blank" rel="noopener">PNOA</a>), and the regions publish their own, often newer: Catalonia's ICGC, the Valencian ICV, and Portugal's DGT for Porto. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.</p>
+<p>OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country (<a href="https://pnoa.ign.es/" target="_blank" rel="noopener">PNOA</a>), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, and the Lazio region covers Rome. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.</p>
 <p>The first attempt was to look only where courts were likely: every mapped sports place, pitch and school, about 2,000 tiles for Barcelona. Simple colour and shape detection on those tiles missed most courts, many of which stand under pale translucent roofs. So the tiles became review sheets, with the known courts outlined in red, and every missing court was placed by hand with a small tool that draws a 10 m grid over the photo and prints the coordinates of a court drawn on it. Barcelona went from 368 courts to 573 this way.</p>
 <p>Then I wanted to look everywhere, not only at sports places. That is too much ground to look at by hand, but by then there were hundreds of verified courts on hundreds of photo tiles: a training set. A small U-Net, four levels deep, learns to light up the pixels of a court:</p>
 <pre class="hljs"><code class="language-python"><span class="hljs-comment"># 512 × 512 tiles at 0.6 m a pixel; courts under a roof are masked out of the loss</span>
@@ -90,8 +90,49 @@ loss = (bce * keep).mean() + <span class="hljs-number">0.5</span> * dice
 <p><img src="/blog/images/pista-sol-2025-2026.jpg" alt="The same ground in Cerdanyola del Vallès in 2025 and 2026: a building site becomes a new padel club with a hall and six open-air courts" loading="lazy"></p>
 <p>That photo is also a good example of what a photo cannot tell you. OpenStreetMap had one outline here, named after the older club. The new courts on the right belong to a different club that opened next door, and only its own website says so:</p>
 <p><img src="/blog/images/pista-sol-two-clubs.jpg" alt="The ground split into two clubs: Magna Padel's hall and open-air courts in orange, Santcu Padel's seven older courts in pink" loading="lazy"></p>
-<p>Indoor clubs need no photo at all, only a position. A hall with nine courts becomes one point on the map with <code>courts_total: 9</code>. Its address comes from the club's site, and the coordinates from Spain's cadastre, which turns a street and a number into a building.</p>
-<h2 id="step-3-what-each-club-has">Step 3: what each club has</h2>
+<h2 id="step-3-courts-nobody-can-see">Step 3: courts nobody can see</h2>
+<p>A court under a roof does not need its shade worked out, but it still needs a place. A player looks for it on the map, walks to it, and invites friends to it. And a photo shows the roof, not what is under it.</p>
+<p>At first a hall became a single point with <code>courts_total: 9</code>. That says too little. On the map a club with nine courts looks like a club with one, and you cannot pick court 7 to invite someone to it. Now the courts inside are laid out by a program, and marked as a guess.</p>
+<p><strong>What is known.</strong> Three things, and none of them comes from looking inside:</p>
+<ul>
+<li><strong>How many courts.</strong> From the club's own website, its court plan or its booking page. A club that says nowhere how many courts it has stays a single point.</li>
+<li><strong>Which roof.</strong> The club's address leads to a building; in Spain the cadastre turns a street and a number into one. Where a photo shows a hall roof there, its rectangle is measured on the photo. Where the map has the building's outline, that outline is used.</li>
+<li><strong>What a hall looks like inside.</strong> Courts stand in rows, side by side, along the long walls, often with no gap between them.</li>
+</ul>
+<p>All of it goes into one small file per city, <code>halls.json</code>:</p>
+<pre class="hljs"><code class="language-json"><span class="hljs-attr">&quot;hall/campus-p-del-club-granada&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;roofs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;lon&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">-3.6061459</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">37.1434972</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bearing_deg&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">112</span><span class="hljs-punctuation">,</span>
+              <span class="hljs-attr">&quot;length_m&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">66</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;width_m&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">24</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;courts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<p><strong>How they are laid out.</strong> The roof is turned so that its long side is horizontal. Then every way of filling it is tried: all the courts one way round, all of them the other way, or a few rows turned across the rest. Courts that do not fit under the roof are dropped, and the plan that holds the right number of courts closest together wins. Where both fit, a plan with every court the same way round wins over a mixed one, because that is how halls are built:</p>
+<pre class="hljs"><code class="language-python"><span class="hljs-comment"># simplified from padelpack/halls.py</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">lay_out</span>(<span class="hljs-params">roof: Polygon, count: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">list</span>[Polygon] | <span class="hljs-literal">None</span>:
+    <span class="hljs-string">&quot;&quot;&quot;`count` courts under a roof given in metres, or None when it cannot hold them.&quot;&quot;&quot;</span>
+    turn = angle_of_long_side(roof.minimum_rotated_rectangle)
+    flat = rotate(roof, -turn, origin=roof.centroid)
+    chosen = best_plan(flat, count) <span class="hljs-keyword">or</span> best_plan(flat.buffer(<span class="hljs-number">0.6</span>, join_style=<span class="hljs-string">&quot;mitre&quot;</span>), count)
+    <span class="hljs-keyword">if</span> chosen <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>          <span class="hljs-comment"># the roof is too small: the count or the roof is wrong</span>
+    <span class="hljs-keyword">return</span> [rotate(c, turn, origin=roof.centroid) <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> chosen]
+</code></pre>
+<p>The extra 0.6 m is there because a roof measured on a photo is no more exact than that. When even that is not enough, the build stops and says so: the count from the website and the roof on the photo disagree, and one of them is wrong. That is worth knowing too.</p>
+<p>Here is a club in Granada. The four courts in the open are seen on the photo. The six under the long roof are the program's guess:</p>
+<p><img src="/blog/images/pista-sol-hall-guess.jpg" alt="Campus Pádel Club in Granada: four open-air courts outlined in white, seen on the photo, and six courts laid out under the hall's roof, dashed in orange" loading="lazy"></p>
+<p>Across the thirteen cities, 1,859 courts in 339 clubs are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.</p>
+<p><strong>How they are put right.</strong> The app does not hide the guess. A court laid out by the program says so on its card: &quot;Its place in the hall is a guess. Put it right&quot;. The link opens the club's courts on the map, large enough for a finger:</p>
+<p><img src="/blog/images/pista-sol-hall-editor.jpg" alt="On the left, the court card of court 2 at Campus Pádel Club, which says its place in the hall is a guess. On the right, the page where the club's courts are moved, turned, added and taken away" loading="lazy"></p>
+<p>Someone who plays there drags a court to its place, turns it by the round handle, adds the one that is missing, or deletes one that does not exist. Courts snap to each other and to the hall's walls, the way they really stand: within 5° and less than a metre of a neighbour, a court takes its direction, its line and a 30 cm gap. A layout that cannot be true is not let through. Its courts turn red, the page says why, and Send stays off. A layout is refused when:</p>
+<ul>
+<li>two courts overlap by more than 30 cm;</li>
+<li>two courts under one roof are more than 3° off both parallel and a right angle;</li>
+<li>a court goes through the hall's wall, or lies on another club's court;</li>
+<li>a court has no way in, with something within 65 cm on all four sides;</li>
+<li>a court is moved more than 150 m from its club.</li>
+</ul>
+<p>The rules were tried first on every indoor court of the first five cities, each moved by half a metre: 5 of 809 were refused. The angle rule only holds under a roof. Of 290 neighbouring pairs under a roof, only two are 10° off or more, while in the open air 29 clubs have such pairs.</p>
+<p>The whole club goes as one correction, the courts as they were and as they are now, through the same iCloud path as any other correction (Step 8). It is accepted or refused whole, since half of it would leave courts on top of each other. The person who sent it sees their layout on their own phone straight away, with a note that it is being checked. Everybody else sees it once it is accepted and the city's data is updated. Then the &quot;guess&quot; mark disappears from those courts.</p>
+<h2 id="step-4-what-each-club-has">Step 4: what each club has</h2>
 <p>Opening hours, the phone number, a café, changing rooms, racket rental: all of it comes from each club's own website, one club at a time. A club with no website of its own gets its single page on Playtomic, the booking platform. Directories, aggregators and search snippets are never used: they copy each other, and a wrong opening time is worse than none.</p>
 <p>Everything checked by hand lives in one file per city, <code>overrides.json</code>, which wins over the raw data:</p>
 <pre class="hljs"><code class="language-json"><span class="hljs-attr">&quot;way/1090710626&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
@@ -104,7 +145,7 @@ loss = (bce * keep).mean() + <span class="hljs-number">0.5</span> * dice
 <span class="hljs-punctuation">}</span>
 </code></pre>
 <p>An unknown field stops the build, so a typo never passes silently. Opening hours use OpenStreetMap's syntax, and before a pack goes out every value is run through the app's own parser.</p>
-<h2 id="step-4-heights-for-every-building">Step 4: heights for every building</h2>
+<h2 id="step-5-heights-for-every-building">Step 5: heights for every building</h2>
 <p>A shadow is only as good as the height of what casts it. The pipeline tries, in order:</p>
 <pre class="hljs"><code class="language-python"><span class="hljs-comment"># OSM height → OSM levels → cadastre building parts → 12 m</span>
 height = parse_metres(tags.get(<span class="hljs-string">&quot;height&quot;</span>))
@@ -116,8 +157,9 @@ levels = parse_levels(tags.get(<span class="hljs-string">&quot;building:levels&q
     <span class="hljs-keyword">return</span> (levels + roof * <span class="hljs-number">0.5</span>) * <span class="hljs-number">3.2</span>, <span class="hljs-string">&quot;osm_levels&quot;</span>
 </code></pre>
 <p>In Spain the third source is the best one. The <a href="https://www.catastro.hacienda.gob.es/" target="_blank" rel="noopener">Catastro</a> publishes every building as parts, each with its number of floors. That matters more than it sounds. A Barcelona block mapped as one outline is really tall wings around a low courtyard, and the courtyard is exactly where many courts are. With one height for the whole block, a court in a courtyard was in the shade all day. So an outline with no height is replaced by the cadastre's parts inside it, merged by floor count. My own court was the test: the app said sun, I was standing in the shade.</p>
-<p>Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from each city's open tree inventory. A tree's height and crown are estimated from its category or its age, since few inventories measure them.</p>
-<h2 id="step-5-shadows-on-the-phone">Step 5: shadows on the phone</h2>
+<p>Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. Where nothing better exists, the map's own floors and the 12 m default remain.</p>
+<p>Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do. Elsewhere only buildings cast shade. A tree's height and crown are estimated from its category or its age, since few inventories measure them.</p>
+<h2 id="step-6-shadows-on-the-phone">Step 6: shadows on the phone</h2>
 <p>The phone does the rest, for any date and hour. The sun's position comes from the <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html" target="_blank" rel="noopener">NOAA algorithm</a>, and a building is a prism: its shadow is the footprint plus every wall swept along the shadow vector.</p>
 <pre class="hljs"><code class="language-swift"><span class="hljs-keyword">public</span> <span class="hljs-keyword">func</span> <span class="hljs-title function_">shadowVector</span>(<span class="hljs-params">heightM</span>: <span class="hljs-type">Double</span>, <span class="hljs-params">sun</span>: <span class="hljs-type">SunPosition</span>) -&gt; <span class="hljs-type">LocalPoint</span>? {
     <span class="hljs-keyword">guard</span> sun.isUp, heightM <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span> <span class="hljs-keyword">else</span> { <span class="hljs-keyword">return</span> <span class="hljs-literal">nil</span> }
@@ -138,7 +180,7 @@ levels = parse_levels(tags.get(<span class="hljs-string">&quot;building:levels&q
 </code></pre>
 <p>A convex hull of the footprint and its moved copy would be simpler, but it fills courtyards and the insides of L-shaped buildings, the very places this app cares about. A tree is a ball on a trunk: its shadow is an ellipse stretched by 1 / sin(altitude), joined to the tree by a narrow neck so that it never floats away at sunset. A court on a roof only sees the shadows of what rises above that roof.</p>
 <p>The court is sampled on a grid, and the share in shade gives its colour on the map. The same samples, split into halves, say which end's player faces a low sun.</p>
-<h2 id="step-6-shipping-data-without-an-app-update">Step 6: shipping data without an app update</h2>
+<h2 id="step-7-shipping-data-without-an-app-update">Step 7: shipping data without an app update</h2>
 <p>Packs live as assets of a GitHub release, listed in <code>cities.json</code> with the size and SHA-256 of every file. At launch the app reads the list and quietly updates any city on the phone whose pack has changed. A data fix reaches everyone without a new app version.</p>
 <p>The first version replaced files in place, and that broke in a way I didn't expect: for about two minutes GitHub's CDN served the new list with the old files, the hash check failed, and the app offered to download the city again. Now a changed file goes up under a new name, taken from its hash, and the files of the previous list stay until the next one:</p>
 <pre class="hljs"><code class="language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">asset_name</span>(<span class="hljs-params">city: <span class="hljs-built_in">str</span>, file: <span class="hljs-built_in">str</span>, sha256: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">str</span>:
@@ -146,12 +188,14 @@ levels = parse_levels(tags.get(<span class="hljs-string">&quot;building:levels&q
     <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;<span class="hljs-subst">{city}</span>-<span class="hljs-subst">{stem}</span>-<span class="hljs-subst">{sha256[:<span class="hljs-number">12</span>]}</span>.<span class="hljs-subst">{ext}</span>&quot;</span>   <span class="hljs-comment"># barcelona-pack-c896d66b8e7f.sqlite</span>
 </code></pre>
 <p>A list and its files can no longer disagree, whichever copy a CDN serves.</p>
-<h2 id="step-7-corrections-from-the-people-who-play-there">Step 7: corrections from the people who play there</h2>
+<p>The next problem was size. Most of a pack is what shadows are worked out from: in Madrid, 66 of its 70 MB were buildings and trees. So when one court moved, every phone fetched all of it again. Since version 1.0.6 a city comes in two parts. One holds the courts and clubs, and in Madrid it is under 1 MB. The other holds the buildings and trees, cut into cells of about 500 m and written as whole millionths of a degree in variable-length integers. Both travel compressed with xz. Madrid went from 131 MB to about 23, and a fixed court now costs a phone 0.2 MB instead of 70.</p>
+<p>Apps from before the change still read the old format, so the list carries both, and an old app never looks at the new files. An update never leaves a city half-replaced either: the old files stay until the new ones are open, and come back if the download is cut short.</p>
+<h2 id="step-8-corrections-from-the-people-who-play-there">Step 8: corrections from the people who play there</h2>
 <p>However careful the pipeline is, the people who play at a club know it better. Every court card has a wrench button:</p>
-<p><img src="/blog/images/pista-sol-fix.jpg" alt="The correction form: a map of the club's courts at the top, then the picked court's number, direction, roof, lights and access, and what the club has" loading="lazy"></p>
-<p>The form starts as what the app knows, and only what the person changes counts. They can move a court, turn it, say it is under a roof, that the club has showers, or that there is no court there at all, and go through all the club's courts on the map before sending.</p>
+<p><img src="/blog/images/pista-sol-fix.jpg" alt="The correction form: the club's courts on a map at the top, then the condition of the picked court, so-so, with tags to choose from, and below it what the club has" loading="lazy"></p>
+<p>The form starts as what the app knows, and only what the person changes counts. They can say a court is under a roof, has lights or is private, that the club has showers, or move, add and delete courts on the club's map (Step 3), and go through all the club's courts before sending. Since version 1.0.5 they can also say how a court plays: good, so-so or bad, with quick tags such as too much sand, a low bounce, a slippery or worn surface, or puddles after rain. The tags fit the court: there are no puddles under a roof.</p>
 <p>The first version sent all this by email: the app prepared a message with a block of JSON at the end, and the person had to press Send in their mail app. It worked, but it asked a lot of someone who just wanted to say &quot;this court has lights&quot;, and it showed me their address. Since version 1.0.3 a correction is one tap, and it goes to iCloud:</p>
-<figure class="fig " ><p class="fig-title">A correction, from a tap to the map</p><ol class="flow" style="grid-template-columns:repeat(4,minmax(0,1fr))"><li class="app"><b>Phone</b>The form starts as what the app knows; only what the person changes counts.</li><li class="model"><b>iCloud</b>One record in the app's public database: anyone may create one, nobody but me may read them.</li><li class="app"><b>Mac</b><code>padelpack fix</code> checks the record and shows what would change.</li><li class="app"><b>Pack</b>Once I agree, it becomes an override, and the next pack carries it to every phone.</li></ol><figcaption>Nothing goes from one person's phone to another's without passing a check first.</figcaption></figure>
+<figure class="fig " ><p class="fig-title">A correction, from a tap to the map</p><ol class="flow" style="grid-template-columns:repeat(4,minmax(0,1fr))"><li class="app"><b>Phone</b>The form starts as what the app knows; only what the person changes counts.</li><li class="model"><b>iCloud</b>One record in the app's public database: anyone may create one, only reviewers may read them.</li><li class="app"><b>Mac</b><code>padelpack fix</code> checks the record and shows what would change.</li><li class="app"><b>Pack</b>Once I agree, it becomes an override, and the next pack carries it to every phone.</li></ol><figcaption>Nothing goes from one person's phone to another's without passing a check first.</figcaption></figure>
 <p>The app writes one record to its container's public database:</p>
 <pre class="hljs"><code class="language-swift"><span class="hljs-keyword">let</span> record <span class="hljs-operator">=</span> <span class="hljs-type">CKRecord</span>(recordType: <span class="hljs-string">&quot;Fix&quot;</span>, recordID: <span class="hljs-type">CKRecord</span>.<span class="hljs-type">ID</span>(recordName: id))
 record[<span class="hljs-string">&quot;report&quot;</span>] <span class="hljs-operator">=</span> report     <span class="hljs-comment">// the JSON: what changed, and what the app knew before</span>
@@ -162,26 +206,32 @@ record[<span class="hljs-string">&quot;court&quot;</span>] <span class="hljs-ope
     .publicCloudDatabase.save(record)
 </code></pre>
 <p>The record's id stays the same when it is sent again, so a retry on a bad connection never makes two corrections. The public database is the interesting part. By default anyone can read what is in it, which is wrong for this. The schema takes that away:</p>
-<pre class="hljs"><code>RECORD TYPE Fix (
+<pre class="hljs"><code>CREATE ROLE Reviewer;
+
+RECORD TYPE Fix (
     city    STRING QUERYABLE,
     court   STRING,
     report  STRING,
     summary STRING,
+    status  STRING QUERYABLE,
     GRANT WRITE TO &quot;_creator&quot;,
+    GRANT READ, WRITE TO Reviewer,
     GRANT CREATE TO &quot;_icloud&quot;
 );
 </code></pre>
-<p>Anyone signed in to iCloud may create a record and change their own, nobody else may read them, and the developer reads them in the CloudKit Console. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.</p>
-<p>On the Mac, a correction is somebody's word, not a fact. <code>padelpack fix</code> reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Spain or Portugal), and prints what would change in the overrides. Only <code>--write</code> writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.</p>
+<p>Anyone signed in to iCloud may create a record and change their own, and nobody else may read them. Only accounts given the <code>Reviewer</code> role can, and for them the app has a review page of its own, with Accept and Reject. The verdict is kept in <code>status</code>. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.</p>
+<p>On the Mac, a correction is somebody's word, not a fact. <code>padelpack fix</code> reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Europe), and prints what would change in the overrides. Only <code>--write</code> writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.</p>
+<p>What players say about how a court plays is the one thing that reaches other players directly, and only after it is accepted. Accepting writes a second record, of type <code>Approved</code> with <code>GRANT READ TO &quot;_world&quot;</code>, that anyone may read, even without iCloud: the city, the court and the bare facts (&quot;so-so&quot;, &quot;too much sand&quot;), with no name. To count each person once per court, it carries a short hash of the person's iCloud identifier together with the court, which cannot be traced back to them and differs on every court. The card then says what players report, from marks of the last 120 days.</p>
 <h2 id="what-i-d-tell-myself-at-the-start">What I'd tell myself at the start</h2>
 <ul>
 <li><strong>Open data is enough, but it needs a second look.</strong> OpenStreetMap, the cadastre, city inventories and official photos cover almost everything. What they lack is mostly what changed last year.</li>
 <li><strong>Keep the hand-checked layer separate.</strong> One <code>overrides.json</code> per city survives every rebuild and every new OSM extract, and an unknown field stops the build instead of hiding a typo.</li>
 <li><strong>Measure your projection.</strong> Barcelona hid a four-degree error that only Madrid showed.</li>
 <li><strong>Name files by their content.</strong> It made a CDN's two stale minutes harmless.</li>
+<li><strong>Say when you guessed.</strong> A court marked as a guess, with a way to put it right, gets corrected. A guess that looks like a fact does not.</li>
 <li><strong>Let users fix the data, but read it first.</strong> A one-tap form gets corrections that an email never would, and a check on the Mac keeps one person's mistake off everyone's map.</li>
 </ul>
-<p>Pista Sol is <a href="https://apps.apple.com/app/id6845448587" target="_blank" rel="noopener">free on the App Store</a>, and the pipeline is on <a href="https://github.com/iodiot/pistasol" target="_blank" rel="noopener">GitHub</a>.</p>
+<p>Pista Sol is <a href="https://apps.apple.com/app/id6845448587" target="_blank" rel="noopener">free on the App Store</a>, and the city data it downloads is on <a href="https://github.com/iodiot/pistasol" target="_blank" rel="noopener">GitHub</a>.</p>
 </div>
   
   <nav class="pager"><a href="/blog/apple-on-device-model/">← 31 Tools and 8K of Context: Getting the Most out of Apple's On-Device Model</a><span></span></nav>
