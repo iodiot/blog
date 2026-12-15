@@ -5,7 +5,7 @@ lang: en
 slug: pista-sol-data
 topic: programming
 tags: [Python, Swift, OpenStreetMap, aerial imagery, CloudKit]
-description: "How a free iPhone app finds padel courts in five cities, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
+description: "How a free iPhone app finds padel courts in thirteen cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
 image: images/pista-sol-cover.jpg
 script: figures.js
 ---
@@ -16,7 +16,7 @@ The sun is the easy part. The hard part is the data: where every court is, which
 
 ![Club Padel Artós in Barcelona at 19:15: half the courts are already in the shade, and the player at end B has the sun in the eyes](../../images/pista-sol-court.jpg)
 
-> **About the numbers.** Today the app covers Barcelona, Madrid, València, Porto and Marbella: 3,047 courts in 1,106 places. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
+> **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers thirteen cities in Spain, Portugal, Italy and Ukraine: 8,164 courts, 2,238 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
 
 {{contents}}
 
@@ -89,9 +89,66 @@ That photo is also a good example of what a photo cannot tell you. OpenStreetMap
 
 ![The ground split into two clubs: Magna Padel's hall and open-air courts in orange, Santcu Padel's seven older courts in pink](../../images/pista-sol-two-clubs.jpg)
 
-Indoor clubs need no photo at all, only a position. A hall with nine courts becomes one point on the map with `courts_total: 9`. Its address comes from the club's site, and the coordinates from Spain's cadastre, which turns a street and a number into a building.
+## Step 3: courts nobody can see
 
-## Step 3: what each club has
+A court under a roof does not need its shade worked out, but it still needs a place. A player looks for it on the map, walks to it, and invites friends to it. And a photo shows the roof, not what is under it.
+
+At first a hall became a single point with `courts_total: 9`. That says too little. On the map a club with nine courts looks like a club with one, and you cannot pick court 7 to invite someone to it. Now the courts inside are laid out by a program, and marked as a guess.
+
+**What is known.** Three things, and none of them comes from looking inside:
+
+- **How many courts.** From the club's own website, its court plan or its booking page. A club that says nowhere how many courts it has stays a single point.
+- **Which roof.** The club's address leads to a building; in Spain the cadastre turns a street and a number into one. Where a photo shows a hall roof there, its rectangle is measured on the photo. Where the map has the building's outline, that outline is used.
+- **What a hall looks like inside.** Courts stand in rows, side by side, along the long walls, often with no gap between them.
+
+All of it goes into one small file per city, `halls.json`:
+
+```json
+"hall/campus-p-del-club-granada": {
+  "roofs": [{ "lon": -3.6061459, "lat": 37.1434972, "bearing_deg": 112,
+              "length_m": 66, "width_m": 24, "courts": 6 }]
+}
+```
+
+**How they are laid out.** The roof is turned so that its long side is horizontal. Then every way of filling it is tried: all the courts one way round, all of them the other way, or a few rows turned across the rest. Courts that do not fit under the roof are dropped, and the plan that holds the right number of courts closest together wins. Where both fit, a plan with every court the same way round wins over a mixed one, because that is how halls are built:
+
+```python
+# simplified from padelpack/halls.py
+def lay_out(roof: Polygon, count: int) -> list[Polygon] | None:
+    """`count` courts under a roof given in metres, or None when it cannot hold them."""
+    turn = angle_of_long_side(roof.minimum_rotated_rectangle)
+    flat = rotate(roof, -turn, origin=roof.centroid)
+    chosen = best_plan(flat, count) or best_plan(flat.buffer(0.6, join_style="mitre"), count)
+    if chosen is None:
+        return None          # the roof is too small: the count or the roof is wrong
+    return [rotate(c, turn, origin=roof.centroid) for c in chosen]
+```
+
+The extra 0.6 m is there because a roof measured on a photo is no more exact than that. When even that is not enough, the build stops and says so: the count from the website and the roof on the photo disagree, and one of them is wrong. That is worth knowing too.
+
+Here is a club in Granada. The four courts in the open are seen on the photo. The six under the long roof are the program's guess:
+
+![Campus Pádel Club in Granada: four open-air courts outlined in white, seen on the photo, and six courts laid out under the hall's roof, dashed in orange](../../images/pista-sol-hall-guess.jpg)
+
+Across the thirteen cities, 1,859 courts in 339 clubs are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.
+
+**How they are put right.** The app does not hide the guess. A court laid out by the program says so on its card: "Its place in the hall is a guess. Put it right". The link opens the club's courts on the map, large enough for a finger:
+
+![On the left, the court card of court 2 at Campus Pádel Club, which says its place in the hall is a guess. On the right, the page where the club's courts are moved, turned, added and taken away](../../images/pista-sol-hall-editor.jpg)
+
+Someone who plays there drags a court to its place, turns it by the round handle, adds the one that is missing, or deletes one that does not exist. Courts snap to each other and to the hall's walls, the way they really stand: within 5° and less than a metre of a neighbour, a court takes its direction, its line and a 30 cm gap. A layout that cannot be true is not let through. Its courts turn red, the page says why, and Send stays off. A layout is refused when:
+
+- two courts overlap by more than 30 cm;
+- two courts under one roof are more than 3° off both parallel and a right angle;
+- a court goes through the hall's wall, or lies on another club's court;
+- a court has no way in, with something within 65 cm on all four sides;
+- a court is moved more than 150 m from its club.
+
+The rules were tried first on every indoor court of the first five cities, each moved by half a metre: 5 of 809 were refused. The angle rule only holds under a roof. Of 290 neighbouring pairs under a roof, only two are 10° off or more, while in the open air 29 clubs have such pairs.
+
+The whole club goes as one correction, the courts as they were and as they are now, through the same iCloud path as any other correction (Step 8). It is accepted or refused whole, since half of it would leave courts on top of each other. The person who sent it sees their layout on their own phone straight away, with a note that it is being checked. Everybody else sees it once it is accepted and the city's data is updated. Then the "guess" mark disappears from those courts.
+
+## Step 4: what each club has
 
 Opening hours, the phone number, a café, changing rooms, racket rental: all of it comes from each club's own website, one club at a time. A club with no website of its own gets its single page on Playtomic, the booking platform. Directories, aggregators and search snippets are never used: they copy each other, and a wrong opening time is worse than none.
 
@@ -110,7 +167,7 @@ Everything checked by hand lives in one file per city, `overrides.json`, which w
 
 An unknown field stops the build, so a typo never passes silently. Opening hours use OpenStreetMap's syntax, and before a pack goes out every value is run through the app's own parser.
 
-## Step 4: heights for every building
+## Step 5: heights for every building
 
 A shadow is only as good as the height of what casts it. The pipeline tries, in order:
 
@@ -129,7 +186,7 @@ In Spain the third source is the best one. The [Catastro](https://www.catastro.h
 
 Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from each city's open tree inventory. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
 
-## Step 5: shadows on the phone
+## Step 6: shadows on the phone
 
 The phone does the rest, for any date and hour. The sun's position comes from the [NOAA algorithm](https://gml.noaa.gov/grad/solcalc/calcdetails.html), and a building is a prism: its shadow is the footprint plus every wall swept along the shadow vector.
 
@@ -156,7 +213,7 @@ A convex hull of the footprint and its moved copy would be simpler, but it fills
 
 The court is sampled on a grid, and the share in shade gives its colour on the map. The same samples, split into halves, say which end's player faces a low sun.
 
-## Step 6: shipping data without an app update
+## Step 7: shipping data without an app update
 
 Packs live as assets of a GitHub release, listed in `cities.json` with the size and SHA-256 of every file. At launch the app reads the list and quietly updates any city on the phone whose pack has changed. A data fix reaches everyone without a new app version.
 
@@ -170,7 +227,7 @@ def asset_name(city: str, file: str, sha256: str) -> str:
 
 A list and its files can no longer disagree, whichever copy a CDN serves.
 
-## Step 7: corrections from the people who play there
+## Step 8: corrections from the people who play there
 
 However careful the pipeline is, the people who play at a club know it better. Every court card has a wrench button:
 
@@ -217,6 +274,7 @@ On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads t
 - **Keep the hand-checked layer separate.** One `overrides.json` per city survives every rebuild and every new OSM extract, and an unknown field stops the build instead of hiding a typo.
 - **Measure your projection.** Barcelona hid a four-degree error that only Madrid showed.
 - **Name files by their content.** It made a CDN's two stale minutes harmless.
+- **Say when you guessed.** A court marked as a guess, with a way to put it right, gets corrected. A guess that looks like a fact does not.
 - **Let users fix the data, but read it first.** A one-tap form gets corrections that an email never would, and a check on the Mac keeps one person's mistake off everyone's map.
 
-Pista Sol is [free on the App Store](https://apps.apple.com/app/id6845448587), and the pipeline is on [GitHub](https://github.com/iodiot/pistasol).
+Pista Sol is [free on the App Store](https://apps.apple.com/app/id6845448587), and the city data it downloads is on [GitHub](https://github.com/iodiot/pistasol).
