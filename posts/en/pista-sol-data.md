@@ -1,5 +1,5 @@
 ---
-title: "3,000 Padel Courts and Their Shadows: The Data Behind Pista Sol"
+title: "8,000 Padel Courts and Their Shadows: The Data Behind Pista Sol"
 date: 2026-12-12T12:00:00+01:00
 lang: en
 slug: pista-sol-data
@@ -14,7 +14,7 @@ In Spain, booking a padel court means choosing an hour, and in summer the hour d
 
 The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.
 
-![Club Padel Artós in Barcelona at 19:15: half the courts are already in the shade, and the player at end B has the sun in the eyes](../../images/pista-sol-court.jpg)
+![Club Padel Artós in Barcelona on a December morning at 11:35: court 1 is partly in the shade, and the player at end A has the sun in the eyes until 12:25](../../images/pista-sol-court.jpg)
 
 > **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers thirteen cities in Spain, Portugal, Italy and Ukraine: 8,164 courts, 2,238 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
 
@@ -22,11 +22,11 @@ The sun is the easy part. The hard part is the data: where every court is, which
 
 ## The plan: a pack per city
 
-The app works offline. Each city is a **pack**: a SQLite file with courts, clubs, buildings, trees and transit stops, plus a vector map in [PMTiles](https://docs.protomaps.com/pmtiles/). A Python pipeline, `padelpack`, builds it on a Mac:
+The app works offline. Each city is a **pack**: SQLite with courts, clubs, buildings and trees, plus a vector map in [PMTiles](https://docs.protomaps.com/pmtiles/). A Python pipeline, `padelpack`, builds it on a Mac:
 
 {{figure:pipeline}}
 
-All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Barcelona's pack is 20 MB with a 42 MB map; Madrid's, with 127,000 buildings, is 69 MB.
+All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Madrid, the biggest city, has 2,041 courts and 127,000 buildings around them. On the phone that is about 23 MB in all: the map is 19 MB, the buildings and trees 4 MB, and the courts and clubs 0.2 MB (Step 7 tells how it got that small).
 
 ## Step 1: courts from OpenStreetMap
 
@@ -62,7 +62,7 @@ def true_bearing(grid_deg: float, at: Point) -> float:
 
 ## Step 2: what the map lacks, found from the air
 
-OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC, the Valencian ICV, and Portugal's DGT for Porto. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
+OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, and the Lazio region covers Rome. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
 
 The first attempt was to look only where courts were likely: every mapped sports place, pitch and school, about 2,000 tiles for Barcelona. Simple colour and shape detection on those tiles missed most courts, many of which stand under pale translucent roofs. So the tiles became review sheets, with the known courts outlined in red, and every missing court was placed by hand with a small tool that draws a 10 m grid over the photo and prints the coordinates of a court drawn on it. Barcelona went from 368 courts to 573 this way.
 
@@ -184,7 +184,9 @@ if levels is not None:
 
 In Spain the third source is the best one. The [Catastro](https://www.catastro.hacienda.gob.es/) publishes every building as parts, each with its number of floors. That matters more than it sounds. A Barcelona block mapped as one outline is really tall wings around a low courtyard, and the courtyard is exactly where many courts are. With one height for the whole block, a court in a courtyard was in the shade all day. So an outline with no height is replaced by the cadastre's parts inside it, merged by floor count. My own court was the test: the app said sun, I was standing in the shade.
 
-Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from each city's open tree inventory. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
+Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. Where nothing better exists, the map's own floors and the 12 m default remain.
+
+Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do. Elsewhere only buildings cast shade. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
 
 ## Step 6: shadows on the phone
 
@@ -227,13 +229,17 @@ def asset_name(city: str, file: str, sha256: str) -> str:
 
 A list and its files can no longer disagree, whichever copy a CDN serves.
 
+The next problem was size. Most of a pack is what shadows are worked out from: in Madrid, 66 of its 70 MB were buildings and trees. So when one court moved, every phone fetched all of it again. Since version 1.0.6 a city comes in two parts. One holds the courts and clubs, and in Madrid it is under 1 MB. The other holds the buildings and trees, cut into cells of about 500 m and written as whole millionths of a degree in variable-length integers. Both travel compressed with xz. Madrid went from 131 MB to about 23, and a fixed court now costs a phone 0.2 MB instead of 70.
+
+Apps from before the change still read the old format, so the list carries both, and an old app never looks at the new files. An update never leaves a city half-replaced either: the old files stay until the new ones are open, and come back if the download is cut short.
+
 ## Step 8: corrections from the people who play there
 
 However careful the pipeline is, the people who play at a club know it better. Every court card has a wrench button:
 
-![The correction form: a map of the club's courts at the top, then the picked court's number, direction, roof, lights and access, and what the club has](../../images/pista-sol-fix.jpg)
+![The correction form: the club's courts on a map at the top, then the condition of the picked court, so-so, with tags to choose from, and below it what the club has](../../images/pista-sol-fix.jpg)
 
-The form starts as what the app knows, and only what the person changes counts. They can move a court, turn it, say it is under a roof, that the club has showers, or that there is no court there at all, and go through all the club's courts on the map before sending.
+The form starts as what the app knows, and only what the person changes counts. They can say a court is under a roof, has lights or is private, that the club has showers, or move, add and delete courts on the club's map (Step 3), and go through all the club's courts before sending. Since version 1.0.5 they can also say how a court plays: good, so-so or bad, with quick tags such as too much sand, a low bounce, a slippery or worn surface, or puddles after rain. The tags fit the court: there are no puddles under a roof.
 
 The first version sent all this by email: the app prepared a message with a block of JSON at the end, and the person had to press Send in their mail app. It worked, but it asked a lot of someone who just wanted to say "this court has lights", and it showed me their address. Since version 1.0.3 a correction is one tap, and it goes to iCloud:
 
@@ -254,19 +260,25 @@ try await CKContainer(identifier: "iCloud.io.github.iodiot.pistasol")
 The record's id stays the same when it is sent again, so a retry on a bad connection never makes two corrections. The public database is the interesting part. By default anyone can read what is in it, which is wrong for this. The schema takes that away:
 
 ```text
+CREATE ROLE Reviewer;
+
 RECORD TYPE Fix (
     city    STRING QUERYABLE,
     court   STRING,
     report  STRING,
     summary STRING,
+    status  STRING QUERYABLE,
     GRANT WRITE TO "_creator",
+    GRANT READ, WRITE TO Reviewer,
     GRANT CREATE TO "_icloud"
 );
 ```
 
-Anyone signed in to iCloud may create a record and change their own, nobody else may read them, and the developer reads them in the CloudKit Console. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.
+Anyone signed in to iCloud may create a record and change their own, and nobody else may read them. Only accounts given the `Reviewer` role can, and for them the app has a review page of its own, with Accept and Reject. The verdict is kept in `status`. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.
 
-On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Spain or Portugal), and prints what would change in the overrides. Only `--write` writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.
+On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Europe), and prints what would change in the overrides. Only `--write` writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.
+
+What players say about how a court plays is the one thing that reaches other players directly, and only after it is accepted. Accepting writes a second record, of type `Approved` with `GRANT READ TO "_world"`, that anyone may read, even without iCloud: the city, the court and the bare facts ("so-so", "too much sand"), with no name. To count each person once per court, it carries a short hash of the person's iCloud identifier together with the court, which cannot be traced back to them and differs on every court. The card then says what players report, from marks of the last 120 days.
 
 ## What I'd tell myself at the start
 
