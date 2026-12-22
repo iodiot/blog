@@ -10,7 +10,7 @@ image: images/pista-sol-cover.jpg
 script: figures.js
 ---
 
-In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. [Pista Sol](https://iodiot.github.io/pistasol/) is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.
+In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. [Pista Sol](https://pistasol.netlify.app/) is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.
 
 The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.
 
@@ -62,7 +62,7 @@ def true_bearing(grid_deg: float, at: Point) -> float:
 
 ## Step 2: what the map lacks, found from the air
 
-OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, and the Lazio region covers Rome. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
+OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, the Lazio region covers Rome, and Poland's GUGiK covers Warsaw and Kraków. In the United States it is the counties: Miami-Dade and Broward publish photos of the winter of 2025–26, sharp enough to place every court. Around Houston the newest free photo is the national NAIP of 2024, at 60 cm a pixel, so a club opened since then is placed from its own plan and address, and marked as a guess. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
 
 The first attempt was to look only where courts were likely: every mapped sports place, pitch and school, about 2,000 tiles for Barcelona. Simple colour and shape detection on those tiles missed most courts, many of which stand under pale translucent roofs. So the tiles became review sheets, with the known courts outlined in red, and every missing court was placed by hand with a small tool that draws a 10 m grid over the photo and prints the coordinates of a court drawn on it. Barcelona went from 368 courts to 573 this way.
 
@@ -184,9 +184,9 @@ if levels is not None:
 
 In Spain the third source is the best one. The [Catastro](https://www.catastro.hacienda.gob.es/) publishes every building as parts, each with its number of floors. That matters more than it sounds. A Barcelona block mapped as one outline is really tall wings around a low courtyard, and the courtyard is exactly where many courts are. With one height for the whole block, a court in a courtyard was in the shade all day. So an outline with no height is replaced by the cadastre's parts inside it, merged by floor count. My own court was the test: the app said sun, I was standing in the shade.
 
-Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. Where nothing better exists, the map's own floors and the 12 m default remain.
+Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. In Warsaw and Kraków it is Poland's national 3D model of buildings. In the United States the laser scans from the air are open: the national USGS 3DEP survey and, around Miami, the county's and NOAA's scan of 2021. A building gets the median height of the scan's points on its roof, and the same scan finds the trees, with their height and crown measured rather than guessed. Where nothing better exists, the map's own floors and the 12 m default remain.
 
-Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto, Lisbon, Miami and Houston do. Elsewhere only buildings cast shade. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
+Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do, and there a tree's height and crown are estimated from its category or its age, since few inventories measure them. In Miami and Houston the trees come from the laser scan. A scan has its own trap: it is a few years old, and it takes a court's mesh and lamp posts for leaves. So the trees next to every open-air court are checked against the newer photo, and in Miami 92 of them, gone or never there, were taken out. Elsewhere only buildings cast shade.
 
 ## Step 6: shadows on the phone
 
