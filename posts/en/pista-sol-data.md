@@ -1,11 +1,11 @@
 ---
-title: "8,000 Padel Courts and Their Shadows: The Data Behind Pista Sol"
+title: "10,000 Padel Courts and Their Shadows: The Data Behind Pista Sol"
 date: 2026-12-12T12:00:00+01:00
 lang: en
 slug: pista-sol-data
 topic: programming
 tags: [Python, Swift, OpenStreetMap, aerial imagery, CloudKit]
-description: "How a free iPhone app finds padel courts in thirteen cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
+description: "How a free iPhone app finds padel courts in twenty cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
 image: images/pista-sol-cover.jpg
 script: figures.js
 ---
@@ -16,7 +16,7 @@ The sun is the easy part. The hard part is the data: where every court is, which
 
 ![Club Padel Artós in Barcelona on a December morning at 11:35: court 1 is partly in the shade, and the player at end A has the sun in the eyes until 12:25](../../images/pista-sol-court.jpg)
 
-> **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers thirteen cities in Spain, Portugal, Italy and Ukraine: 8,164 courts, 2,238 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
+> **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers twenty cities and regions in Spain, Portugal, Italy, Poland, Ukraine and the United States: 10,189 courts, 2,977 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
 
 {{contents}}
 
@@ -26,7 +26,7 @@ The app works offline. Each city is a **pack**: SQLite with courts, clubs, build
 
 {{figure:pipeline}}
 
-All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Madrid, the biggest city, has 2,041 courts and 127,000 buildings around them. On the phone that is about 23 MB in all: the map is 19 MB, the buildings and trees 4 MB, and the courts and clubs 0.2 MB (Step 7 tells how it got that small).
+All measuring happens in metres, in the UTM projection, and everything is stored as longitude and latitude. Madrid, the biggest city, has 2,041 courts and 129,000 buildings around them. On the phone that is about 23 MB in all: the map is 19 MB, the buildings and trees 4 MB, and the courts and clubs 0.2 MB (Step 7 tells how it got that small).
 
 ## Step 1: courts from OpenStreetMap
 
@@ -130,7 +130,7 @@ Here is a club in Granada. The four courts in the open are seen on the photo. Th
 
 ![Campus Pádel Club in Granada: four open-air courts outlined in white, seen on the photo, and six courts laid out under the hall's roof, dashed in orange](../../images/pista-sol-hall-guess.jpg)
 
-Across the thirteen cities, 1,859 courts in 339 clubs are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.
+Across the twenty cities, 2,619 courts in 537 clubs are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.
 
 **How they are put right.** The app does not hide the guess. A court laid out by the program says so on its card: "Its place in the hall is a guess. Put it right". The link opens the club's courts on the map, large enough for a finger:
 
@@ -186,7 +186,7 @@ In Spain the third source is the best one. The [Catastro](https://www.catastro.h
 
 Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. Where nothing better exists, the map's own floors and the 12 m default remain.
 
-Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do. Elsewhere only buildings cast shade. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
+Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto, Lisbon, Miami and Houston do. Elsewhere only buildings cast shade. A tree's height and crown are estimated from its category or its age, since few inventories measure them.
 
 ## Step 6: shadows on the phone
 
