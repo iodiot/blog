@@ -43,7 +43,7 @@ save('budget', figure({
 const router = JSON.parse(fs.readFileSync(path.join(DIR, 'router.json'), 'utf8'));
 save('router', figure({
   title: 'Try the router',
-  sub: 'The app’s own keyword rules, carried over to JavaScript. Nothing is sent anywhere.',
+  sub: 'The app’s own keyword rules as of December 8, carried over to JavaScript. Nothing is sent anywhere.',
   cls: 'router', attrs: 'data-router',
   body: `<label>Ask something<input type="text" value="Will I need an umbrella in Portland on Thursday?" autocomplete="off"></label>
     <div class="try"><button type="button">Split a $142.80 check four ways with a 20% tip</button><button type="button">Can I take ibuprofen with Tylenol?</button><button type="button">Explain recursion to a ten-year-old</button><button type="button">Write a haiku about the first snow</button></div>
@@ -158,10 +158,19 @@ save('sessions', figure({
     <li><b>Note</b><span>When old messages stop fitting</span>Old messages in, up to 80 words out, which go to the next chat session.</li></ul>`,
 }));
 
-const windows = [['On the device, macOS 26', '', 4096], ['On the device, macOS 27', 'AFM 3 Core Advanced', 8192], ['Private Cloud Compute', 'macOS 27', 32000]];
+const windows = [['On the device, macOS 26', '', 4096], ['On the device, macOS 27', 'AFM 3 Core Advanced', 8192], ['Private Cloud Compute', 'macOS 27', 32768]];
 save('windows', figure({
   title: 'Three windows',
   sub: 'Context size in tokens',
-  body: `<div class="bars">${windows.map(([a, b, x]) => row(a, b, bar(x / 32000, n(x), `${n(x)} tokens|${a}`))).join('')}</div>`,
+  body: `<div class="bars">${windows.map(([a, b, x]) => row(a, b, bar(x / 32768, n(x), `${n(x)} tokens|${a}`))).join('')}</div>`,
+}));
+
+const cloud = [['On the device', 'AFM 3 Core Advanced', 88, 98], ['Private Cloud Compute', '', 101, 103]];
+save('cloud', figure({
+  title: '104 questions, on the device and in the cloud',
+  sub: 'Right answers, one run per question',
+  body: legend([['First run', 's2'], ['After fixing the tools', 's1']]) + `<div class="bars">${cloud.map(([a, b, x, y]) => row(a, b, bar(x / 104, x, `${x} of 104 right|${a}, first run`, 's2') + bar(y / 104, y, `${y} of 104 right|${a}, after the fixes`))).join('')}</div>`
+    + table(['', 'First run', 'After the fixes'], cloud.map(([a, , x, y]) => [a, `${x}/104`, `${y}/104`])),
+  caption: 'The last few fixes are only in the device’s score: by then the cloud’s daily limit was used up.',
 }));
 console.log('figures written');

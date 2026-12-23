@@ -12,11 +12,13 @@ script: figures.js
 
 Every Mac and iPhone with Apple Intelligence carries a language model that any app can call for free, offline, with no API key. The catch is that it is small. It will tell you that 83 × 47 is 3,861 (it's 3,901), it doesn't know today's date, and it can keep only a few pages of text in mind.
 
-I built two apps on it. [Familiar Chat](https://iodiot.github.io/familiar-local/) is a chat app where the model answers questions about the weather, car recalls, your calendar or a photographed receipt. [Talewood](https://iodiot.github.io/talewood/) is an e-book reader that uses it to explain and translate what you select. This is the story of the first one, roughly in the order it was built: what broke, what I did about it, and what the code looks like. While writing it I also measured my own tricks, and not all of them survived.
+I built two apps on it. [Familiar Chat](https://familiarchat.netlify.app/) is a chat app where the model answers questions about the weather, car recalls, your calendar or a photographed receipt. [Talewood](https://iodiot.github.io/talewood/) is an e-book reader that uses it to explain and translate what you select. This is the story of the first one, roughly in the order it was built: what broke, what I did about it, and what the code looks like. While writing it I also measured my own tricks, and not all of them survived.
 
 {{figure:receipt}}
 
 > **About the numbers.** Everything was measured on one Mac: an M4 Pro with 48 GB of memory and macOS 27.2. Its model calls itself AFM 3 Core Advanced and has an 8,192-token context. Apple [describes it](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models) as a 20-billion-parameter sparse model that activates 1 to 4 billion at a time; other devices run the 3-billion-parameter AFM 3 Core. The test sets are small and I wrote them myself, so read the charts as directions, not as benchmarks.
+
+> **Updated December 23, 2026.** When I first published this, I was still waiting for access to Private Cloud Compute. Now the cloud option works, so step 10 is rewritten, with results.
 
 {{contents}}
 
@@ -185,7 +187,7 @@ By now there were seven tools, and on macOS 26 that was the end of it:
 
 Over a third of the window is gone before the first word. On macOS 27 there is more room: on my Mac, `contextSize` is 8,192. Read that property instead of assuming a number, because it depends on the system and possibly on the device. If it is below 8,192, Familiar Chat keeps the original seven tools.
 
-With twice the room I did what anyone would do and added everything: places, travel times, the calendar, holidays, news, earthquakes, tides, medicine labels, recalls, taxes, timers. On the Mac there are 31 tools. Then I counted them.
+With twice the room I did what anyone would do and added everything: places, travel times, the calendar, holidays, news, earthquakes, tides, medicine labels, recalls, taxes, timers. On the Mac that made 31 tools. (There are 34 now: country figures, nutrition and books came after I had taken these measurements.) Then I counted them.
 
 {{figure:budget}}
 
@@ -334,7 +336,7 @@ The threshold depends on the length of the repeated piece: twenty times for some
 
 ## Step 10: the cloud, if you ask for it
 
-Some conversations don't fit on the device, however well you pack them. Since macOS 27, the same framework can also reach Apple's larger model on Private Cloud Compute, with [a 32,000-token window](https://developer.apple.com/videos/play/wwdc2026/241/).
+Some conversations don't fit on the device, however well you pack them. Since macOS 27, the same framework can also reach Apple's larger model on Private Cloud Compute. Apple speaks of [a 32,000-token window](https://developer.apple.com/videos/play/wwdc2026/241/); on my Mac `contextSize` says 32,768.
 
 {{figure:windows}}
 
@@ -347,25 +349,51 @@ let session = cloud
     : LanguageModelSession(dynamicInstructions: instructions)
 ```
 
-Getting access is the harder part. [Apple offers it](https://developer.apple.com/foundation-models-framework/) at no API cost to developers who are in the [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) and have fewer than two million first-time downloads. Despite the name, you don't need a company: the program is open to individual developers who earned up to a million dollars in the previous year, and to new ones. You do need to accept the Paid Apps agreement, even if your app is free, and then request a separate entitlement. I have applied to the program and am waiting, so in Familiar Chat this option is written but not switched on, and I have no measurements of it to show.
+### Getting in
 
-What I could decide in advance is how it should behave:
+Getting access was the slower part. [Apple offers it](https://developer.apple.com/foundation-models-framework/) at no API cost to developers who are in the [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) and have fewer than two million first-time downloads. Despite the name, you don't need a company: the program is open to individual developers who earned up to a million dollars in the previous year, and to new ones. You do need to accept the Paid Apps agreement, even if your app is free, and then request a separate entitlement.
 
-- **Off by default.** An app that says "on your device" shouldn't move to a server by itself.
+For me, the program took eleven days to say yes. For most of a week after that, the entitlement page still told me I wasn't enrolled. Then the form opened, and the entitlement was granted the same day. If you think you might want the cloud, enroll early.
+
+### What changes with four times the room
+
+**Pages and documents are read whole, or nearly.** On the device, the link tool passes on about 2,500 characters of a web page. In the cloud it passes 14,000. A PDF added to a message may take a quarter of the window on the device and a little over a third of the much larger one in the cloud. I tried both on a six-page lease: the device knew only its beginning, and the cloud found a clause near the end.
+
+**Step 7 turns around.** With this much room, the app stops guessing from keywords and offers all 29 lookup tools at once. Tools that do something, such as setting a timer or running a shortcut, still wait for their words. The bigger model combines tools more readily, but it isn't above temptation: asked to explain TCP and UDP in two sentences, it looked both up in the dictionary.
+
+### Is it better?
+
+I wrote 104 questions, from tips and time zones to tides and book authors, and ran each once on both models with web lookups on. An answer counted if it contained the expected fact and the tool I expected had been called. Then I fixed what I could and ran them again.
+
+{{figure:cloud}}
+
+At first the cloud was 13 answers ahead, and I was ready to credit the bigger model. But most of the device's mistakes turned out to be mine. The date tool thought July 4, 1776 was in 2027. The converter couldn't read "5 feet 10 inches". Nothing counted the letters in "strawberry". The time tool left it to the model to work out which of two cities it was 3 pm in. Several times the larger model found a way around a poor tool, where the small one trusted it. With better tools, 11 of the device's 16 misses went away, and one new one appeared.
+
+Keep in mind that I fixed the app on the same questions I then scored it with, so the second pair of bars flatters both models.
+
+What is left is the real difference. The device still can't name the longest river in Europe, the largest desert or the planet with the most moons, because it answers from memory, or a search for such a phrase brings up lists and it gives up. It still falls for the bat and the ball that cost $1.10 together. The cloud gets all of these right.
+
+### How it behaves in the app
+
+- **Off by default.** An app that says "on your device" shouldn't move to a server by itself. The welcome screen asks once, and the answer can be changed in Settings.
 - **Hidden until it can work.** Calling the cloud model without the entitlement stops the app, so the setting appears only in builds that have it.
-- **Some things never go.** Pictures are always answered on the device, and so is the rest of a chat session that has seen one. The contacts and Health tools are removed when the cloud model is on.
-- **It falls back.** If the network is down or the usage limit is reached, the device answers instead, and a short note says why. Unless part of the reply is already on the screen: then an honest error is better than a second beginning.
+- **Some things never go.** Pictures and questions about contacts or Health data are always answered on the device, and so is the rest of that chat, because a cloud session would be given the whole conversation.
+- **One reply at a time works too.** Under a reply written on the device there is a button to ask Private Cloud Compute the same thing. If the setting is off, it first asks: once, or always?
+- **It falls back.** If the network is down, the usage limit is reached or the cloud declines to answer, the device answers instead, and a short note says why. If part of the reply is already on the screen when the network fails, an honest error is better than a second beginning.
 
 ```swift
 do {
     return try await answer(message, cloud: true)
 } catch {
-    if streamed.isSet { throw error }   // part of the reply has been shown
+    // Part of the reply has been shown, and it wasn't a refusal.
+    if streamed.isSet && !isRefusal(error) { throw error }
     var reply = try await answer(message, cloud: false)
     reply.notice = CloudModel.fallbackNotice(for: error)
     return reply
 }
 ```
+
+The limit is real. It is a daily one, and the framework gives no number, only whether you are getting close. My test runs hit it after about 200 requests, and some of those were chat titles. So titles are now always written on the device, and when `quotaUsage` says the limit is near, simple questions about the weather, the time or a conversion stay on the device too. It handles those well.
 
 ## A different job: reading books
 
@@ -402,6 +430,7 @@ The last two are the dangerous kind. The model understood that the first meaning
 3. **Feed it finished sentences.** Whatever you can decide in Swift, from units to weekdays, is something the model can't get wrong.
 4. **Attach only the tools this message needs.** Not because the model gets confused choosing, but because it has to read them all, and because it will use one just because it's there.
 5. **Count tokens and seconds together.** `tokenCount(for:)` takes a line of code, and every thousand tokens costs about a second or more on a fast Mac.
-6. **Measure your tricks.** Two things I assumed about my own app turned out to be wrong in one evening.
+6. **Fix the tools before reaching for a bigger model.** Most of the gap between the device and the cloud was in my code.
+7. **Measure your tricks.** Two things I assumed about my own app turned out to be wrong in one evening.
 
 The model will get better, and some of this will stop being necessary. The window has already doubled once, at least on Macs like mine. But I suspect that "let the model talk and let the code know things" will last longer than any particular limit.
