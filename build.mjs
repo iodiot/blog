@@ -7,7 +7,7 @@ import texmath from 'markdown-it-texmath';
 import katex from 'katex';
 import hljs from 'highlight.js';
 
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const OUT = path.join(ROOT, 'dist');
 const BASE = '/blog/';
 const SITE = 'https://iodiot.github.io';
@@ -119,10 +119,12 @@ ${image ? `<meta property="og:type" content="article">
 <meta property="og:url" content="${SITE}${canonical}">
 <meta property="og:image" content="${SITE}${BASE}${image}">
 <meta name="twitter:card" content="summary_large_image">` : ''}
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' text-anchor='middle' fill='%237cf5d4'%3Eio%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1013'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' text-anchor='middle' fill='%23eda63c'%3Eio%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="${BASE}assets/katex/katex.min.css">
-<link rel="stylesheet" href="${BASE}assets/style.css?v=2">
-${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@800;900&family=Golos+Text:wght@400..900&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap">
+<link rel="stylesheet" href="${BASE}assets/style.css?v=3">
+${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=2">
 <script src="${BASE}assets/${script}" defer></script>` : ''}
 </head>
 <body>
@@ -244,6 +246,7 @@ const kd = path.join(ROOT, 'node_modules/katex/dist');
 fs.mkdirSync(path.join(OUT, 'assets/katex'), { recursive: true });
 fs.cpSync(path.join(kd, 'katex.min.css'), path.join(OUT, 'assets/katex/katex.min.css'));
 fs.cpSync(path.join(kd, 'fonts'), path.join(OUT, 'assets/katex/fonts'), { recursive: true });
+fs.cpSync(path.join(ROOT, 'site/band.jpg'), path.join(OUT, 'assets/band.jpg'));
 write('.nojekyll', '');
 for (const [from, to] of Object.entries(REDIRECTS)) {
   write(from.endsWith('/') ? `${from}index.html` : from, `<!doctype html>
@@ -256,8 +259,8 @@ for (const [from, to] of Object.entries(REDIRECTS)) {
 <meta http-equiv="refresh" content="0; url=${to}">
 <script>location.replace(${JSON.stringify(to)} + location.search + location.hash);</script>
 </head>
-<body style="background:#0b0d12;color:#e7eaf0;font:16px system-ui,sans-serif;padding:40px">
-<p>This page has moved to <a style="color:#7cf5d4" href="${to}">${SITE}${to}</a>.</p>
+<body style="background:#0d1013;color:#f3e3c3;font:16px system-ui,sans-serif;padding:40px">
+<p>This page has moved to <a style="color:#eda63c" href="${to}">${SITE}${to}</a>.</p>
 </body>
 </html>
 `);
