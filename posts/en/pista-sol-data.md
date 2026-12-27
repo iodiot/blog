@@ -5,7 +5,7 @@ lang: en
 slug: pista-sol-data
 topic: programming
 tags: [Python, Swift, OpenStreetMap, aerial imagery, CloudKit]
-description: "How a free iPhone app finds padel courts in twenty cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
+description: "How a free iPhone app finds padel courts in thirty-one cities, lays out the ones under a roof that no photo shows, gives every building near them a height, checks it all on aerial photos, and lets players fix what is wrong through iCloud. With code."
 image: images/pista-sol-cover.jpg
 script: figures.js
 ---
@@ -14,9 +14,9 @@ In Spain, booking a padel court means choosing an hour, and in summer the hour d
 
 The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.
 
-![Club Padel Artós in Barcelona on a December morning at 11:35: court 1 is partly in the shade, and the player at end A has the sun in the eyes until 12:25](../../images/pista-sol-court.jpg)
+![Club Padel Artós in Barcelona on an October morning at 10:20: court 7 is partly in the shade, and the player at end A has the sun in the eyes until 12:00](../../images/pista-sol-court.jpg)
 
-> **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers twenty cities and regions in Spain, Portugal, Italy, Poland, Ukraine and the United States: 10,189 courts, 2,977 of them under a roof. Everything comes from open data and official aerial photos. Nothing comes from Google Maps, and nothing is scraped from directories.
+> **About the numbers.** When this post first came out, the app covered five cities and 3,047 courts. Today it covers thirty-one cities and regions in Spain, Portugal, Italy, Poland, Ukraine, the United States and Mexico: 11,458 courts, 3,678 of them under a roof. The places come from open data, official aerial photos and the clubs themselves. Nothing comes from Google Maps, and nothing is scraped from directories. The one thing of Google's here is [Open Buildings](https://sites.research.google/gr/open-buildings/), a data set it gives away under an open licence (Step 5).
 
 {{contents}}
 
@@ -62,7 +62,7 @@ def true_bearing(grid_deg: float, at: Point) -> float:
 
 ## Step 2: what the map lacks, found from the air
 
-OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, the Lazio region covers Rome, and Poland's GUGiK covers Warsaw and Kraków. In the United States it is the counties: Miami-Dade and Broward publish photos of the winter of 2025–26, sharp enough to place every court. Around Houston the newest free photo is the national NAIP of 2024, at 60 cm a pixel, so a club opened since then is placed from its own plan and address, and marked as a guess. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
+OpenStreetMap gave Barcelona 298 courts. The city has far more. Spain publishes aerial photos of the whole country ([PNOA](https://pnoa.ign.es/)), and the regions publish their own, often newer: Catalonia's ICGC and the Valencian ICV. Portugal's DGT covers Porto and Lisbon, the Lazio region covers Rome, and Poland's GUGiK covers Warsaw and Kraków. In the United States it is the counties: Miami-Dade, Broward and Palm Beach publish photos of the winter of 2025–26, sharp enough to place every court. New York City and its state have their own. Around the cities of Texas and California the newest free photo is the national NAIP of 2024, at 60 cm a pixel, so a club opened since then is placed from its own plan, its own pictures from the air and its address, and marked as a guess. They are free to use, and at 25 cm a pixel a padel court is 80 × 40 pixels: easy to see, once you know where to look.
 
 The first attempt was to look only where courts were likely: every mapped sports place, pitch and school, about 2,000 tiles for Barcelona. Simple colour and shape detection on those tiles missed most courts, many of which stand under pale translucent roofs. So the tiles became review sheets, with the known courts outlined in red, and every missing court was placed by hand with a small tool that draws a 10 m grid over the photo and prints the coordinates of a court drawn on it. Barcelona went from 368 courts to 573 this way.
 
@@ -88,6 +88,8 @@ Photos also age. Catalonia's 2026 photo is provisional and shifted by one to fiv
 That photo is also a good example of what a photo cannot tell you. OpenStreetMap had one outline here, named after the older club. The new courts on the right belong to a different club that opened next door, and only its own website says so:
 
 ![The ground split into two clubs: Magna Padel's hall and open-air courts in orange, Santcu Padel's seven older courts in pink](../../images/pista-sol-two-clubs.jpg)
+
+In Mexico the photo is little help. The country's open one, INEGI's, is older than the clubs: in Monterrey and Guadalajara it is from around 2010. What helped there was an accident: Open Buildings, which a neural network drew from newer satellite images, takes a padel court for a building of 20 × 10 m. Where it had drawn six small buildings in a row at a club's address, those were the courts. The rest are laid out on the club's ground from its own plan or count. So 800 of the 918 courts in Mexico City, Guadalajara, Monterrey and Chihuahua are marked as approximate, and the app says so on their cards.
 
 ## Step 3: courts nobody can see
 
@@ -130,7 +132,7 @@ Here is a club in Granada. The four courts in the open are seen on the photo. Th
 
 ![Campus Pádel Club in Granada: four open-air courts outlined in white, seen on the photo, and six courts laid out under the hall's roof, dashed in orange](../../images/pista-sol-hall-guess.jpg)
 
-Across the twenty cities, 2,619 courts in 537 clubs are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.
+Across the thirty-one cities, 3,221 courts under a roof, in 650 clubs, are placed this way. The guess is usually close, but rarely exact: a hall may have a café at one end, a wider gap where the doors are, or one court turned across the rest.
 
 **How they are put right.** The app does not hide the guess. A court laid out by the program says so on its card: "Its place in the hall is a guess. Put it right". The link opens the club's courts on the map, large enough for a finger:
 
@@ -186,7 +188,11 @@ In Spain the third source is the best one. The [Catastro](https://www.catastro.h
 
 Outside Spain the same place is taken by what each country measures. In Rome it is Italy's military geographic institute, whose national database gives measured heights for the parts of buildings. In Warsaw and Kraków it is Poland's national 3D model of buildings. In the United States the laser scans from the air are open: the national USGS 3DEP survey and, around Miami, the county's and NOAA's scan of 2021. A building gets the median height of the scan's points on its roof, and the same scan finds the trees, with their height and crown measured rather than guessed. Where nothing better exists, the map's own floors and the 12 m default remain.
 
-Only buildings within 300 m of a court are kept, which cuts Barcelona from 376,000 building outlines to 42,000. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do, and there a tree's height and crown are estimated from its category or its age, since few inventories measure them. In Miami and Houston the trees come from the laser scan. A scan has its own trap: it is a few years old, and it takes a court's mesh and lamp posts for leaves. So the trees next to every open-air court are checked against the newer photo, and in Miami 92 of them, gone or never there, were taken out. Elsewhere only buildings cast shade.
+Only buildings within 300 m of a court are kept: 52,000 in Barcelona, 667,000 in all the cities together. Trees come from a city's open tree inventory, where it publishes one: Barcelona, Madrid, València, Porto and Lisbon do, and there a tree's height and crown are estimated from its category or its age, since few inventories measure them. In the United States the trees come from the laser scan. A scan has its own trap: it is a few years old, and it takes a court's mesh and lamp posts for leaves. So the trees next to every open-air court are checked against the newer photo, and in Miami 92 of them, gone or never there, were taken out.
+
+For the Mexican cities I found neither a cadastre with floors nor an open laser scan, and their houses are only partly on the map. There the outlines OpenStreetMap lacks come from Google's Open Buildings, their heights from the same project's set of 2023, and the trees from the canopy map of Meta and the World Resources Institute. All of it is worked out from satellite images, and the building heights blur over about four metres, so it is coarser than a scan.
+
+In the cities that have none of these sources for trees, Rome, Warsaw and Seville among them, only buildings cast shade.
 
 ## Step 6: shadows on the phone
 
@@ -276,7 +282,7 @@ RECORD TYPE Fix (
 
 Anyone signed in to iCloud may create a record and change their own, and nobody else may read them. Only accounts given the `Reviewer` role can, and for them the app has a review page of its own, with Accept and Reject. The verdict is kept in `status`. A record carries no name, email or location: iCloud gives it an identifier of its own for that account in this app, and nothing that says who sent it.
 
-On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits, a new position must lie in Europe), and prints what would change in the overrides. Only `--write` writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.
+On the Mac, a correction is somebody's word, not a fact. `padelpack fix` reads the JSON, checks every field (an id must look like an id, opening hours must parse, a court number is one or two digits), and prints what would change in the overrides. Only `--write` writes it. One of the first corrections was my own court in a Barcelona courtyard: its name, and my site as its website.
 
 What players say about how a court plays is the one thing that reaches other players directly, and only after it is accepted. Accepting writes a second record, of type `Approved` with `GRANT READ TO "_world"`, that anyone may read, even without iCloud: the city, the court and the bare facts ("so-so", "too much sand"), with no name. To count each person once per court, it carries a short hash of the person's iCloud identifier together with the court, which cannot be traced back to them and differs on every court. The card then says what players report, from marks of the last 120 days.
 
