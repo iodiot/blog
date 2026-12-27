@@ -18,7 +18,7 @@ Let me answer right away the comments your agents have already started writing. 
 
 {{figure:skyler}}
 
-{{contents}}
+{{chapters}}
 
 ## Two Refrigerators, Corresponding
 

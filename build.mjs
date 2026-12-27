@@ -125,7 +125,7 @@ ${image ? `<meta property="og:type" content="article">
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=1">
 <link rel="stylesheet" href="${BASE}assets/style.css?v=3">
-${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=3">
+${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=4">
 <script src="${BASE}assets/${script}" defer></script>` : ''}
 </head>
 <body>
@@ -194,7 +194,18 @@ function withContents(html) {
     items.push(`<li><a href="#${id}">${text}</a></li>`);
     return `<h2 id="${id}">${text}</h2>`;
   });
-  return html.replace('<p>{{contents}}</p>', `<nav class="contents" aria-label="Contents"><ul>${items.join('')}</ul></nav>`);
+  html = html.replace('<p>{{contents}}</p>', `<nav class="contents" aria-label="Contents"><ul>${items.join('')}</ul></nav>`);
+  return withChapters(html);
+}
+
+// The same list set like a book's contents, where the post says {{chapters}}: number, title, dots, minutes to read.
+function withChapters(html) {
+  const rows = html.split('<h2 id="').slice(1).map((part, i) => {
+    const [, id, title] = part.match(/^([^"]*)">(.*?)<\/h2>/);
+    const words = part.replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+    return `<li><a href="#${id}"><span class="n">${i + 1}</span><span class="t">${title}</span><span class="dots"></span><span class="min">${Math.max(1, Math.round(words / 220))} min</span></a></li>`;
+  });
+  return html.replace('<p>{{chapters}}</p>', `<nav class="chapters" aria-label="Contents"><p class="chapters-title">Contents</p><ol>${rows.join('')}</ol></nav>`);
 }
 
 function postPage(p, lang) {
