@@ -11,6 +11,8 @@ Posts I wrote in Russian on my LiveJournal ([iodiot.livejournal.com](https://iod
 ```
 posts/ru/<slug>.md   original post (Markdown, front matter keeps date, tags, LiveJournal URL)
 posts/en/<slug>.md   English translation, or a newer post written in English
+posts/uk/<slug>.md   Ukrainian translation of a newer post
+pages/               ready-made pages, copied to the site as they are
 images/              all images, downloaded from the original posts
 site/                styles, and figures.css and figures.js for charts in newer posts
 figures/<slug>/      a newer post's figures: make.mjs holds the numbers and writes the HTML
@@ -25,7 +27,7 @@ Formulas that were images in the originals are typeset with KaTeX. Where an orig
 
 | Date | Post | Topic |
 |---|---|---|
-| 2026-12-27 | [Just for Fun](https://iodiot.github.io/blog/just-for-fun/) | programming |
+| 2026-12-27 | [Just for Fun](https://iodiot.github.io/blog/just-for-fun/) ([українською](https://iodiot.github.io/blog/uk/just-for-fun/)) | programming |
 | 2026-12-12 | [10,000 Padel Courts and Their Shadows: The Data Behind Pista Sol](https://iodiot.github.io/blog/pista-sol-data/) | programming |
 | 2026-12-08 | [31 Tools and 8K of Context: Getting the Most out of Apple's On-Device Model](https://iodiot.github.io/blog/apple-on-device-model/) | programming |
 

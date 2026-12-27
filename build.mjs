@@ -82,6 +82,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'posts/en')).filter(f => f.endsWi
     slug, date: en.meta.date, topic: en.meta.topic, isNew: true, desc: en.meta.description, image: en.meta.image, script: en.meta.script,
     en: { title: en.meta.title, tags: en.meta.tags || [], body: en.body },
   });
+  // A newer post can also have a Ukrainian translation.
+  const ukFile = path.join(ROOT, 'posts/uk', f);
+  if (fs.existsSync(ukFile)) {
+    const uk = parse(ukFile);
+    posts.at(-1).uk = { title: uk.meta.title, tags: uk.meta.tags || [], body: uk.body, desc: uk.meta.description };
+  }
 }
 posts.sort((a, b) => b.date.localeCompare(a.date));
 const old = posts.filter(p => !p.isNew);
@@ -96,12 +102,15 @@ function fixLinks(body, lang) {
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_UK = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
 function fmtDate(iso, lang) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (lang === 'uk') return `${d} ${MONTHS_UK[m - 1]} ${y}`;
   return lang === 'ru' ? `${d} ${MONTHS_RU[m - 1]} ${y}` : `${MONTHS_EN[m - 1]} ${d}, ${y}`;
 }
 const TOPIC = { en: { programming: 'programming', mathematics: 'mathematics', physics: 'physics & space' },
-                ru: { programming: 'программирование', mathematics: 'математика', physics: 'физика и космос' } };
+                ru: { programming: 'программирование', mathematics: 'математика', physics: 'физика и космос' },
+                uk: { programming: 'програмування', mathematics: 'математика', physics: 'фізика і космос' } };
 
 function layout({ lang, title, desc, body, canonical, alt, image, script, isNew }) {
   return `<!doctype html>
@@ -124,7 +133,7 @@ ${image ? `<meta property="og:type" content="article">
 <link rel="preload" href="/fonts/darker-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=1">
-<link rel="stylesheet" href="${BASE}assets/style.css?v=3">
+<link rel="stylesheet" href="${BASE}assets/style.css?v=4">
 ${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=4">
 <script src="${BASE}assets/${script}" defer></script>` : ''}
 </head>
@@ -133,9 +142,9 @@ ${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=4">
 <header class="nav">
   <a class="brand" href="/">Mike Smahin</a>
   <nav>
-    <a href="${BASE}">Blog</a>
+    <a href="${BASE}">${lang === 'uk' ? 'Блог' : 'Blog'}</a>
     ${isNew ? '' : `<a href="${BASE}ru/">По-русски</a>`}
-    <a href="/#writing">Portfolio</a>
+    <a href="/#writing">${lang === 'uk' ? 'Портфоліо' : 'Portfolio'}</a>
   </nav>
 </header>
 <main>
@@ -182,55 +191,58 @@ function indexPage(lang) {
 }
 
 // A line such as {{figure:name}} in a new post is replaced by figures/<slug>/name.html.
-function withFigures(html, p) {
-  return html.replace(/<p>\{\{figure:([\w-]+)\}\}<\/p>/g, (_, name) => fs.readFileSync(path.join(ROOT, 'figures', p.slug, `${name}.html`), 'utf8').trim());
+function withFigures(html, p, lang) {
+  return html.replace(/<p>\{\{figure:([\w-]+)\}\}<\/p>/g, (_, name) => fs.readFileSync(path.join(ROOT, 'figures', p.slug, lang === 'uk' ? 'uk' : '', `${name}.html`), 'utf8').trim());
 }
 
 // Gives a new post's headings anchors, and lists them where the post says {{contents}}.
-function withContents(html) {
+function withContents(html, lang) {
   const items = [];
   html = html.replace(/<h2>(.*?)<\/h2>/g, (_, text) => {
-    const id = text.replace(/<[^>]+>|&\w+;/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const id = /[а-яіїєґ]/i.test(text) ? `part-${items.length + 1}` : text.replace(/<[^>]+>|&\w+;/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     items.push(`<li><a href="#${id}">${text}</a></li>`);
     return `<h2 id="${id}">${text}</h2>`;
   });
   html = html.replace('<p>{{contents}}</p>', `<nav class="contents" aria-label="Contents"><ul>${items.join('')}</ul></nav>`);
-  return withChapters(html);
+  return withChapters(html, lang);
 }
 
 // The same list set like a book's contents, where the post says {{chapters}}: number, title, dots, minutes to read.
-function withChapters(html) {
+function withChapters(html, lang) {
+  const [label, min] = lang === 'uk' ? ['Зміст', 'хв'] : ['Contents', 'min'];
   const rows = html.split('<h2 id="').slice(1).map((part, i) => {
     const [, id, title] = part.match(/^([^"]*)">(.*?)<\/h2>/);
     const words = part.replace(/<[^>]+>/g, ' ').split(/\s+/).length;
-    return `<li><a href="#${id}"><span class="n">${i + 1}</span><span class="t">${title}</span><span class="dots"></span><span class="min">${Math.max(1, Math.round(words / 220))} min</span></a></li>`;
+    return `<li><a href="#${id}"><span class="n">${i + 1}</span><span class="t">${title}</span><span class="dots"></span><span class="min">${Math.max(1, Math.round(words / 220))} ${min}</span></a></li>`;
   });
-  return html.replace('<p>{{chapters}}</p>', `<nav class="chapters" aria-label="Contents"><p class="chapters-title">Contents</p><ol>${rows.join('')}</ol></nav>`);
+  return html.replace('<p>{{chapters}}</p>', `<nav class="chapters" aria-label="${label}"><p class="chapters-title">${label}</p><ol>${rows.join('')}</ol></nav>`);
 }
 
 function postPage(p, lang) {
   const t = p[lang];
   let html = md.render(fixLinks(t.body, lang));
-  if (p.isNew) html = withFigures(withContents(html), p);
+  if (p.isNew) html = withFigures(withContents(html, lang), p, lang);
   const other = lang === 'en' ? 'ru' : 'en';
   const otherHref = `${BASE}${other === 'ru' ? 'ru/' : ''}${p.slug}/`;
-  const links = p.isNew ? '' : lang === 'en'
+  const ukHref = `${BASE}uk/${p.slug}/`, enHref = `${BASE}${p.slug}/`;
+  const links = p.isNew ? (!p.uk ? '' : lang === 'uk' ? `<a class="btn" href="${enHref}" hreflang="en" lang="en">English version</a>` : `<a class="btn" href="${ukHref}" hreflang="uk" lang="uk">Українською</a>`)
+    : lang === 'en'
     ? `<a class="btn" href="${otherHref}">Original (RU)</a><a class="btn" href="${p.lj}" target="_blank" rel="noopener">LiveJournal ↗</a>`
     : `<a class="btn" href="${otherHref}">English version</a><a class="btn" href="${p.lj}" target="_blank" rel="noopener">Запись в ЖЖ ↗</a>`;
   const note = lang === 'en' && !p.isNew
     ? `<p class="note">Translated from Russian. Originally published on ${fmtDate(p.date, 'en')} as “${esc(p.ru.title)}”.</p>` : '';
-  const shown = lang === 'en' ? posts : old;
+  const shown = lang === 'en' ? posts : lang === 'uk' ? [] : old;
   const idx = shown.indexOf(p);
   const newer = shown[idx - 1], older = shown[idx + 1];
-  const pre = lang === 'ru' ? 'ru/' : '';
-  const pager = `<nav class="pager">${older ? `<a href="${BASE}${pre}${older.slug}/">← ${esc(older[lang].title)}</a>` : '<span></span>'}${newer ? `<a href="${BASE}${pre}${newer.slug}/">${esc(newer[lang].title)} →</a>` : '<span></span>'}</nav>`;
+  const pre = lang === 'en' ? '' : `${lang}/`;
+  const pager = lang === 'uk' ? '' : `<nav class="pager">${older ? `<a href="${BASE}${pre}${older.slug}/">← ${esc(older[lang].title)}</a>` : '<span></span>'}${newer ? `<a href="${BASE}${pre}${newer.slug}/">${esc(newer[lang].title)} →</a>` : '<span></span>'}</nav>`;
   const plain = t.body.replace(/[#*_>`\[\]()!$\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   return layout({
-    lang, title: `${t.title} — Mike Smahin`, desc: p.desc || plain, canonical: `${BASE}${pre}${p.slug}/`,
-    alt: p.isNew ? null : { lang: other, href: otherHref }, image: p.image, script: p.script, isNew: p.isNew,
+    lang, title: `${t.title} — Mike Smahin`, desc: t.desc || p.desc || plain, canonical: `${BASE}${pre}${p.slug}/`,
+    alt: !p.isNew ? { lang: other, href: otherHref } : !p.uk ? null : lang === 'uk' ? { lang: 'en', href: enHref } : { lang: 'uk', href: ukHref }, image: p.image, script: p.script, isNew: p.isNew,
     body: `<article class="post">
   <header class="post-head">
-    <p class="eyebrow"><a href="${BASE}${pre}">${lang === 'en' ? '← All posts' : '← Все записи'}</a></p>
+    <p class="eyebrow"><a href="${BASE}${lang === 'ru' ? 'ru/' : ''}">${{ en: '← All posts', ru: '← Все записи', uk: '← Усі дописи' }[lang]}</a></p>
     <h1>${esc(t.title)}</h1>
     <p class="meta-line"><time datetime="${p.date.slice(0, 10)}">${fmtDate(p.date, lang)}</time></p>
     ${chips(p, lang)}
@@ -250,7 +262,8 @@ function write(rel, content) {
 fs.rmSync(OUT, { recursive: true, force: true });
 write('index.html', indexPage('en'));
 write('ru/index.html', indexPage('ru'));
-for (const p of posts) { write(`${p.slug}/index.html`, postPage(p, 'en')); if (!p.isNew) write(`ru/${p.slug}/index.html`, postPage(p, 'ru')); }
+for (const p of posts) { write(`${p.slug}/index.html`, postPage(p, 'en')); if (!p.isNew) write(`ru/${p.slug}/index.html`, postPage(p, 'ru')); if (p.uk) write(`uk/${p.slug}/index.html`, postPage(p, 'uk')); }
+fs.cpSync(path.join(ROOT, 'pages'), OUT, { recursive: true }); // ready-made pages, copied as they are
 fs.cpSync(path.join(ROOT, 'images'), path.join(OUT, 'images'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'site/style.css'), path.join(OUT, 'assets/style.css'));
 for (const f of ['figures.css', 'figures.js']) fs.cpSync(path.join(ROOT, 'site', f), path.join(OUT, 'assets', f));
