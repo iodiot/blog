@@ -113,3 +113,6 @@
   .prose .words td:first-child,.prose .words td:last-child{grid-column:1/-1}
   .prose .words td[data-h]::before{content:attr(data-h);display:block;color:var(--dim);font-size:12px}
 }
+
+/* Tables on phones: break between words, never inside them. */
+.prose th,.prose td{overflow-wrap:break-word}

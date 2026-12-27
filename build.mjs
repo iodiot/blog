@@ -125,7 +125,7 @@ ${image ? `<meta property="og:type" content="article">
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=1">
 <link rel="stylesheet" href="${BASE}assets/style.css?v=3">
-${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=2">
+${script ? `<link rel="stylesheet" href="${BASE}assets/figures.css?v=3">
 <script src="${BASE}assets/${script}" defer></script>` : ''}
 </head>
 <body>

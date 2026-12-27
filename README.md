@@ -25,6 +25,7 @@ Formulas that were images in the originals are typeset with KaTeX. Where an orig
 
 | Date | Post | Topic |
 |---|---|---|
+| 2026-12-27 | [Just for Fun](https://iodiot.github.io/blog/just-for-fun/) | programming |
 | 2026-12-12 | [10,000 Padel Courts and Their Shadows: The Data Behind Pista Sol](https://iodiot.github.io/blog/pista-sol-data/) | programming |
 | 2026-12-08 | [31 Tools and 8K of Context: Getting the Most out of Apple's On-Device Model](https://iodiot.github.io/blog/apple-on-device-model/) | programming |
 
