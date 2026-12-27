@@ -6,7 +6,7 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--track:-.035em;--lead:.9;
 }
 /* The display and body faces have no Cyrillic. */
-:lang(ru){--display:"Golos Text",system-ui,sans-serif;--font:"Golos Text",system-ui,sans-serif;--track:-.03em;--lead:1.04}
+:is(:lang(ru),:lang(uk)){--display:"Golos Text",system-ui,sans-serif;--font:"Golos Text",system-ui,sans-serif;--track:-.03em;--lead:1.04}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px;background:var(--bg)}
 body{overflow-wrap:anywhere;margin:0;color:var(--body);font:17px/1.6 var(--font);-webkit-font-smoothing:antialiased}
@@ -28,7 +28,7 @@ section{padding:0}
 .meta-line a,.title-support a,.part-links a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .eyebrow a:hover{color:var(--accent)}
 .meta-line a:hover,.title-support a:hover,.part-links a:hover{color:var(--text)}
-.hero{padding:0 0 clamp(36px,5vw,64px);max-width:820px}.hero h1{font-size:clamp(52px,8.4vw,104px)}:lang(ru) .hero h1{font-size:clamp(34px,5.6vw,64px)}
+.hero{padding:0 0 clamp(36px,5vw,64px);max-width:820px}.hero h1{font-size:clamp(52px,8.4vw,104px)}:is(:lang(ru),:lang(uk)) .hero h1{font-size:clamp(34px,5.6vw,64px)}
 .hero .sub{margin:18px 0 0;font-size:clamp(19px,2.1vw,23px);line-height:1.35;color:var(--text);font-weight:500}
 .lead{margin:18px 0 0;max-width:42em;font-size:18px}
 .meta-line,.title-support{margin:14px 0 0;color:var(--muted);font-size:16px;line-height:1.5}
@@ -53,13 +53,13 @@ section.list{padding:0 0 64px}
 
 /* Reading */
 .post{max-width:720px;margin:0 auto;padding:0 0 48px}
-.post-head h1{font-size:clamp(44px,6.6vw,76px)}:lang(ru) .post-head h1{font-size:clamp(31px,4.6vw,48px)}
+.post-head h1{font-size:clamp(44px,6.6vw,76px)}:is(:lang(ru),:lang(uk)) .post-head h1{font-size:clamp(31px,4.6vw,48px)}
 .prose{margin-top:44px;font-size:18px;line-height:1.7}
 .prose p{margin:0 0 1.15em;text-wrap:pretty}
 .prose a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.prose a:hover{color:var(--text)}
 .prose strong{color:var(--text);font-weight:600}
 .prose h2{margin:1.7em 0 .5em;font-size:clamp(36px,4.6vw,50px)}.prose h3{margin:1.6em 0 .45em;font-size:clamp(27px,3vw,32px)}
-:lang(ru) .prose h2{font-size:clamp(25px,3.2vw,32px)}:lang(ru) .prose h3{font-size:21px}
+:is(:lang(ru),:lang(uk)) .prose h2{font-size:clamp(25px,3.2vw,32px)}:is(:lang(ru),:lang(uk)) .prose h3{font-size:21px}
 .prose img{margin:1.6em auto;border-radius:var(--radius);background:#fff;max-height:640px;width:auto}
 .prose blockquote{margin:1.6em 0;padding:18px 22px;border-radius:var(--radius);background:var(--panel)}.prose blockquote p{margin:.5em 0}.prose blockquote>:first-child{margin-top:0}.prose blockquote>:last-child{margin-bottom:0}
 .prose ul,.prose ol{padding-left:1.35em;margin:0 0 1.15em}.prose li{margin:.35em 0}.prose li::marker{color:var(--accent)}
