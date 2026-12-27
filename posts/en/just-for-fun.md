@@ -14,7 +14,7 @@ script: figures.js
 >
 > The title of Linus Torvalds' book
 
-Let me answer right away the comments your agents have already started writing. Yes, there was AI involved. I dictated, Claude took it down, embellished some of it, and I crossed some of that out. This is how dictators write their memoirs: one man paces the room and talks, the other writes and is a little afraid. Only in our case the dictator is most likely whoever sets the weekly limits. Claude also translated all this from Russian. If a joke doesn't work, it worked in the original.
+Let me answer right away the comments your agents have already started writing. Yes, there was AI involved. I dictated, Claude took it down, embellished some of it, and I crossed some of that out. This is how dictators write their memoirs: one man paces the room and talks, the other writes and is a little afraid. Only in our case the dictator is most likely whoever sets the weekly limits.
 
 {{figure:skyler}}
 
@@ -139,7 +139,7 @@ Evolution took its course. The company's headquarters is now the dining table in
 
 I sit on the sofa and give orders to my phone by voice. It took humans millions of years to get up off all fours, only to sit down on a sofa and manage from there. I spent a long time and a fair amount of money putting that study together, and I work from my phone. Apple calls this an ecosystem. The org chart is transparent: the board of directors is on the sofa, production is on the table, and head office is closed for memorial renovations. Staff turnover is zero: one employee can't leave, and the other has nowhere to go.
 
-Voice control, admittedly, is still a bit raw. While I was dictating this article, one thought missed the chat and lodged itself right between the words "Grok" and "Bot". Another landed inside the picture about the dollar. A third and a fourth each cut a word in half: "JavaScript" and the Russian for "to find". I suspect cave paintings came about in much the same way: a man was simply dictating his shopping list.
+Voice control, admittedly, is still a bit raw. While I was dictating this article, one thought missed the chat and lodged itself right between the words "Grok" and "Bot". Another landed inside the picture about the dollar. A third and a fourth each cut a word in half: "JavaScript" and "find". I suspect cave paintings came about in much the same way: a man was simply dictating his shopping list.
 
 Sometimes the board of directors goes out for a walk. From the outside it looks like this: a man, alone, sternly telling off the air for an unnecessary server. People who talked to someone invisible in the street used to be prophets; now they can also be product managers. At least nobody ever answered a prophet with "Great question!"
 
@@ -178,7 +178,7 @@ Ten years ago I had a gang too. There was only one accomplice, but he was the ge
 
 And, believe it or not, we wrote it by hand. We declared the classes ourselves, typed out the properties ourselves, and observed SOLID the way other people observe Lent. All in C#. For advice we went to Stack Overflow: a place where living people explained to you that your question was stupid. If that didn't help, we read strangers' commits on GitHub the way a detective reads someone else's letters. Unity Ads had to be rewritten for MonoGame, because MonoGame is a game engine that shipped without the engine in the box.
 
-We worked in an office that cost 500 hryvnias a month, about twenty dollars back then. It was chilly, but the computers never overheated. Later that office was bombed by yet another nuclear power. Not the one with Ben, a different one. Somehow I just don't get on with them. Fortunately, there was nobody inside. And the office itself, together with our company and everything it had ever earned, was worth less than the missile that hit it. No investor ever put that much into us.
+We worked in an office that cost 500 hryvnias a month. It was chilly, but the computers never overheated. Later that office was bombed by yet another nuclear power. Not the one with Ben, a different one. Somehow I just don't get on with them. Fortunately, there was nobody inside. And the office itself, together with our company and everything it had ever earned, was worth less than the missile that hit it. No investor ever put that much into us.
 
 Then again, we did get one valuation. Someone wrote to me offering \$200 for access to the Redungeon repository, to train their AI agents. So the code we wrote by hand, in the cold and according to the commandments of SOLID, would be fed to the ones who will be writing code instead of us. I decided to be modesty itself and asked how they felt about \$20,000. Silence. The missile, at least, didn't haggle.
 
