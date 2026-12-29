@@ -118,7 +118,7 @@ The army's trophies:
 
 | Project | What it is | Status |
 |---|---|---|
-| [Pista Sol](https://pistasol.netlify.app/) | Where the shade is on a padel court. In Barcelona that's not comfort, it's survival | In the App Store |
+| [Pista Sol](https://pistasol.app/) | Where the shade is on a padel court. In Barcelona that's not comfort, it's survival | In the App Store |
 | [Seat the Family](https://seatthefamily.com/) | Seats the guests at a wedding so that everyone lives to see the cake | Site is live |
 | [Mindweigh](https://mindweigh.netlify.app/) | An emotion diary. The market creates its own demand | Released |
 | [Talewood](https://talewood.netlify.app/) | An e-book reader, for those who still remember how it's done | Released |

@@ -10,7 +10,7 @@ image: images/pista-sol-cover.jpg
 script: figures.js
 ---
 
-In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. [Pista Sol](https://pistasol.netlify.app/) is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.
+In Spain, booking a padel court means choosing an hour, and in summer the hour decides whether you play in the shade or bake. [Pista Sol](https://pistasol.app/) is a free iPhone app that answers that question before you book: pick a court and a time, and it draws the shadows of the real buildings and trees right on the court, says which end gets a low sun in the eyes, and how the wind crosses it.
 
 The sun is the easy part. The hard part is the data: where every court is, which way it faces, how tall everything around it is. This post is about how that data is made, from raw open data to a file on the phone, and how players can correct it from the app.
 

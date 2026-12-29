@@ -114,7 +114,7 @@ AI AI не рівня. Токенів у моделей приблизно по�
 
 | Проєкт | Що це | Статус |
 |---|---|---|
-| [Pista Sol](https://pistasol.netlify.app/) | Де на падел-корті тінь. У Барселоні це не комфорт, а виживання | В App Store |
+| [Pista Sol](https://pistasol.app/) | Де на падел-корті тінь. У Барселоні це не комфорт, а виживання | В App Store |
 | [Seat the Family](https://seatthefamily.com/) | Розсадка гостей на весіллі, щоб усі дожили до торта | Сайт працює |
 | [Mindweigh](https://mindweigh.netlify.app/) | Щоденник емоцій. Ринок сам створює попит | Вийшов |
 | [Talewood](https://talewood.netlify.app/) | Читалка для тих, хто ще пам’ятає, як це робиться | Вийшла |
